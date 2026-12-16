@@ -14,7 +14,7 @@ Tanggal: 2026-12-16. Audit dilakukan dua putaran terhadap Bagian A dan B pada sa
 | Kepemilikan jalur | `.github/ownership.yml`, `scripts/guard_ownership.py`, `qa/guard-tests/test_ownership.py` | Tes 4 kasus lulus; PR negatif tidak dilakukan karena branch sesi tetap |
 | Pemeriksa isi/alignment | `scripts/guard_content.py`, `scripts/verify_elf_alignment.sh`, `qa/guard-tests/test_content_guard.py`, `test_elf_alignment.py` | 3 scan tests + 3 ELF tests lulus; CI PR #6 pass, 16 KB accepted, 4 KB rejected, APK fixture checked |
 | Pemindai secret/file besar | `scripts/guard_content.py`, `qa/guard-tests/test_content_guard.py` | Tes 3 kasus lulus; pemindai terbatas pada pola kredensial high-confidence |
-| License policy | `deny.toml`, `docs/adr/PLATFORM-0003-rust-license-policy.md`, `qa/guard-tests/test_deny_policy.py` | Allowlist Charter persis dan TOML diuji; `cargo deny check` menunggu dependency graph |
+| License policy | `deny.toml`, `docs/adr/PLATFORM-0003-rust-license-policy.md`, `qa/guard-tests/test_deny_policy.py` | Allowlist Charter persis; 2 policy tests dan CI PR #9 lulus; `cargo deny check` menunggu dependency graph |
 | Bridge native + load 16 KB | `scripts/verify_elf_alignment.sh` | Skrip tested pada ELF dan APK fixture; integrasi UniFFI/Android belum ada |
 | Oracle R + harness mesin | Belum ada R maupun Rust engine | Terhalang; tidak ada hasil statistik palsu |
 | Skema kontrak | `contracts/v1/*.schema.json`, `scripts/validate_repo.py`, `qa/contract-tests/test_contract_schemas.py` | 10 skema lulus meta-validasi; semua 13 contoh operasi dan 9 tes skema lulus |
@@ -22,7 +22,7 @@ Tanggal: 2026-12-16. Audit dilakukan dua putaran terhadap Bagian A dan B pada sa
 | Tes kontrak terhadap output mesin | Belum ada mesin | Terhalang |
 | E2E emulator, perf, audit lisensi APK | Belum ada Android/NDK/APK | Terhalang |
 | Dokumentasi status/CI/rilis | `README.md`, `docs/STATUS.md`, `docs/ci/`, `docs/release/` | Fondasi dibuat; status menyatakan item yang belum tersedia |
-| PR dan merge sesuai prefix agen | Branch sesi `arena/32cd5bad-statistik-sikikaaaa`; PR #2/#4/#5/#6/#7 | Tetap pada branch sesi dan PR dibuat dari branch tersebut; semua check `validate` lulus dan PR merge |
+| PR dan merge sesuai prefix agen | Branch sesi `arena/32cd5bad-statistik-sikikaaaa`; PR #2/#4/#5/#6/#7/#9 | Tetap pada branch sesi; semua check `validate` lulus dan PR merge |
 
 ## Putaran 2 — audit skeptis / kesenjangan tersisa
 
@@ -69,7 +69,7 @@ Kesimpulan: fondasi platform dan kontrak `dataset_apply` sudah merged serta dite
 ### Putaran 7 — kebijakan
 
 - `deny.toml` allowlist tepat sama dengan daftar permisif Charter A.9; tidak mengizinkan GPL/AGPL/LGPL, wildcard dependency, git source, atau registry tak dikenal.
-- Struktur TOML diuji dengan `tomllib`; opsi diperiksa terhadap template/dokumentasi resmi cargo-deny tag 0.22.3 di GitHub. CI guard menjaga daftar lisensi agar tidak meluas tanpa tes yang berubah.
+- Struktur TOML diuji dengan `tomllib`; opsi diperiksa terhadap template/dokumentasi resmi cargo-deny tag 0.22.3 di GitHub. Tes policy masuk ke guard dan check PR #9 lulus; CI menjaga daftar lisensi agar tidak meluas tanpa tes yang berubah.
 
 ### Putaran 8 — batas bukti
 
