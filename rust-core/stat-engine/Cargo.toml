@@ -1,0 +1,9 @@
+[package]
+name = "stat-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+stat-data = { path = "../stat-data" }
+stat-linalg = { path = "../stat-linalg" }
