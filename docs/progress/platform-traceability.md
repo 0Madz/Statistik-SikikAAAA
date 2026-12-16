@@ -15,7 +15,7 @@ Tanggal: 2026-12-16. Audit dilakukan dua putaran terhadap Bagian A dan B pada sa
 | Pemindai secret/file besar | `scripts/guard_content.py`, `qa/guard-tests/test_content_guard.py` | Tes 3 kasus lulus; pemindai terbatas pada pola kredensial high-confidence |
 | Bridge native + load 16 KB | `scripts/verify_elf_alignment.sh` | Skrip tested pada ELF dan APK fixture; integrasi UniFFI/Android belum ada |
 | Oracle R + harness mesin | Belum ada R maupun Rust engine | Terhalang; tidak ada hasil statistik palsu |
-| Skema kontrak | `contracts/v1/*.schema.json`, `scripts/validate_repo.py` | 8 skema lulus meta-validasi; contoh tiap bentuk lulus |
+| Skema kontrak | `contracts/v1/*.schema.json`, `scripts/validate_repo.py`, `qa/contract-tests/test_contract_schemas.py` | 8 skema lulus meta-validasi; 9 contoh payload dasar dan 6 tes skema terpisah lulus |
 | Tes kontrak terhadap output mesin | Belum ada mesin | Terhalang |
 | E2E emulator, perf, audit lisensi APK | Belum ada Android/NDK/APK | Terhalang |
 | Dokumentasi status/CI/rilis | `README.md`, `docs/STATUS.md`, `docs/ci/`, `docs/release/` | Fondasi dibuat; status menyatakan item yang belum tersedia |

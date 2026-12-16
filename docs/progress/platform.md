@@ -1,10 +1,12 @@
 # Progres PLATFORM
 
-## Fase aktif: P0 selesai, fondasi P1/P2
+## Fase aktif: fondasi P1/P2 selesai; penguatan QA kontrak P5
 
 - **Audit awal (2026-12-16):** `git status --short --branch`, `git log -1 --oneline`, `git fetch --all --prune`, `ls -la`. Hasil: branch aktif `arena/32cd5bad-statistik-sikikaaaa`, commit dasar `aea995c Initial commit`, remote `origin/main` setara, hanya `LICENSE` sebelum perubahan; tidak ditemukan Rust/Cargo, R, Android/Gradle, atau actionlint di PATH.
 - **Prompt disimpan:** master prompt lengkap disalin ke `docs/prompts/03-AGEN-3-PLATFORM-ci-qa-rilis.md`; Bagian A disalin verbatim ke `docs/CHARTER.md`.
+- **Publikasi awal:** commit `de91792` dipush pada branch sesi; PR #2 lulus check `validate` dan di-merge ke `main` (merge commit `eb9c9fba`, 2026-12-16).
 - **Fondasi:** workflow penjaga, allowlist, pemindai secret/ukuran, pemeriksa Charter/skema, 8 skema kontrak, skrip alignment ELF, dokumen CI dan status telah ditambahkan.
+- **Penguatan QA kontrak:** `qa/contract-tests/test_contract_schemas.py` menambahkan enam tes schema-level untuk DatasetInfo, Rows, Request/SEM, Catalog, Result (empat jenis blok), Error, ValidateResult, dan Job poll lintas-referensi. Tes ini bukan pengganti validasi output mesin nyata.
 - **Tes lokal (2026-12-16):** `PYTHONPATH=/tmp/arena-jsonschema python3 scripts/validate_repo.py` lulus (Charter byte-identik, 8 skema JSON parse dan lolos metaschema Draft 2020-12, sembilan contoh payload lolos); `python3 -m unittest discover -s qa/guard-tests -v` lulus 7 tes; uji allow/deny guard sesuai harapan; `bash -n scripts/status.sh scripts/verify_elf_alignment.sh` lulus; skrip alignment menerima ELF 16 KB, menolak ELF 4 KB, dan memeriksa `.so` di dalam APK fixture; PyYAML 6.0.5 parse workflow valid.
 - **Actionlint:** tidak tersedia di PATH. Unduhan rilis v1.7.12 gagal saat HTTPS diarahkan ke `release-assets.githubusercontent.com` (akses host tersebut tidak tersedia di sandbox). Workflow menggunakan parser YAML terpin dan pemeriksaan struktur; actionlint belum diklaim lulus.
 
