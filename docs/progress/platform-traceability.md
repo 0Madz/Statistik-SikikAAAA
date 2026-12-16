@@ -24,7 +24,7 @@ Tanggal: 2026-12-16. Audit dilakukan dua putaran terhadap Bagian A dan B pada sa
 | E2E emulator, perf, audit lisensi APK | Belum ada Android/NDK/APK | Terhalang |
 | Release Go/No-Go dan signing | `docs/release/README.md`, `scripts/verify_elf_alignment.sh` | Gerbang produksi didokumentasikan; belum ada Gradle project, APK, signing proof, dependency graph, atau release workflow |
 | Dokumentasi status/CI/rilis | `README.md`, `docs/STATUS.md`, `docs/ci/`, `docs/release/`, `scripts/count_methods.py` | Status menyatakan keterbatasan nyata; katalog JSON `list_methods()` opsional dihitung via `STATFORGE_CATALOG_JSON`; parser unit-tested |
-| PR dan merge sesuai prefix agen | Branch sesi `arena/32cd5bad-statistik-sikikaaaa`; PR #2/#4/#5/#6/#7/#9/#10/#11/#12/#13/#15/#16/#17/#18/#19/#20 | Tetap pada branch sesi; seluruh check `validate` lulus dan PR merge |
+| PR dan merge sesuai prefix agen | Branch sesi `arena/32cd5bad-statistik-sikikaaaa`; PR #2/#4/#5/#6/#7/#9/#10/#11/#12/#13/#15/#16/#17/#18/#19/#20/#21/#22 | Tetap pada branch sesi; seluruh check `validate` lulus dan PR merge |
 
 ## Putaran 2 — audit skeptis / kesenjangan tersisa
 
@@ -143,5 +143,5 @@ Kesimpulan: fondasi platform dan kontrak `dataset_apply` sudah merged serta dite
 
 ### Putaran 18 — batas bukti
 
-- Tidak membuat workflow, APK, atau release palsu karena Android project dan signing configuration tidak ada.
+- Checklist rilis merged lewat PR #22 (`e3bbb3f`) dengan `validate` pass. Tidak membuat workflow, APK, atau release palsu karena Android project dan signing configuration tidak ada.
 - Tes ELF/APK synthetic yang sudah ada hanya memeriksa verifier; setiap gerbang nyata tetap blocker hingga proyek APP/CORE hadir.
