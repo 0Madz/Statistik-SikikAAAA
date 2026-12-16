@@ -19,7 +19,7 @@ Tanggal: 2026-12-16. Audit dilakukan dua putaran terhadap Bagian A dan B pada sa
 | Oracle R + harness mesin | Belum ada R maupun Rust engine | Terhalang; tidak ada hasil statistik palsu |
 | Skema kontrak | `contracts/v1/*.schema.json`, `scripts/validate_repo.py`, `qa/contract-tests/test_contract_schemas.py` | 12 skema lulus meta-validasi; contoh operation/history/profile/error divalidasi; 13 tes skema |
 | Dataset apply | `contracts/v1/dataset-operation.schema.json`, `dataset-operation-result.schema.json`, `examples/dataset-operations.json`, ADR PLATFORM-0002 | 13 operasi, response/revision contract merged via PR #4; issue #3 ditutup untuk definisi. Runtime CORE tetap belum ada |
-| Undo/redo/profile responses | `dataset-history-result.schema.json`, `dataset-column-profile.schema.json`, `examples/dataset-history-and-profiles.json`, ADR PLATFORM-0004 | Additive schemas/examples merged via PR #11/#12; issue #8 closed for contract-definition only; issue #14 requests CORE runtime. Mapping schema kind and revision/snapshot examples covered by tests |
+| Undo/redo/profile responses | `dataset-history-result.schema.json`, `dataset-column-profile.schema.json`, `examples/dataset-history-and-profiles.json`, ADR PLATFORM-0004 | Additive schemas/examples merged via PR #11/#12; schema kind semantics merged via PR #15; issue #8 closed for contract-definition only; issue #14 requests CORE runtime. Mapping schema kind and revision/snapshot examples covered by tests |
 | Tes kontrak terhadap output mesin | Belum ada mesin | Terhalang |
 | E2E emulator, perf, audit lisensi APK | Belum ada Android/NDK/APK | Terhalang |
 | Dokumentasi status/CI/rilis | `README.md`, `docs/STATUS.md`, `docs/ci/`, `docs/release/` | Fondasi dibuat; status menyatakan item yang belum tersedia |
@@ -90,3 +90,17 @@ Kesimpulan: fondasi platform dan kontrak `dataset_apply` sudah merged serta dite
 - 13 contract tests dan `validate_repo.py` memvalidasi schema/examples serta cross-references; mapping `dtype`/`measure` terhadap `stats.kind`, revision transition, dan snapshot revision dicakup. Tes masih belum memanggil `datasetUndo/Redo` atau `datasetColumnProfile` runtime.
 - Revision behavior hanya terverifikasi secara definisi/schema: CORE masih harus menjamin snapshot konsisten, revision monotonic, sample SD/Type-7 quantile, missing counts, bin edges, dan category tie order.
 - Issue #8 diformalkan sebagai amendment berlabel tiga agen; PR #11 dan status update #12 sudah merged. Issue #14 meminta implementasi runtime CORE; issue ditutup untuk definisi response saja, bukan runtime. Source Rust/Android belum tersedia.
+
+## Audit lanjutan profile conformance (dua putaran)
+
+### Putaran 11 — mapping schema dan fixture
+
+- PR #15 (`b64bc12`) menambahkan conditional schema yang mengikat `dtype`/`measure` ke `stats.kind` dan bin kind; CI `validate` lulus.
+- Di siklus ini fixture temporal `datetime` memakai rentang UTC satu hari, 20 interval equal-width, serta tiga nilai valid yang mencakup nilai minimum, tengah, dan batas maksimum. Contract test memvalidasi total count dan discriminator temporal.
+- Contract suite: 13 tes lulus; validator memeriksa 12 schema dan seluruh contoh response/history/profile/error.
+
+### Putaran 12 — audit skeptis / batas bukti
+
+- Tes positif/negatif menolak mismatch kind namun menerima scale numeric, temporal date, categorical ordinal-number, dan datetime nominal; contoh semua-missing categorical tetap ter-cover.
+- Fixture ini menguji serialisasi kontrak yang didefinisikan, bukan menghitung hasil dari data runtime. Perhitungan temporal bins, timezone conversion, missing flags, dan concurrency snapshot belum terverifikasi sampai implementasi CORE tersedia.
+- Issue #14 meminta conformance runtime; tidak ada output mesin yang diklaim.

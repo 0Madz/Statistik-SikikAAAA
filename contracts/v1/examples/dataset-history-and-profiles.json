@@ -280,6 +280,146 @@
         },
         "sparkline_bins": []
       }
+    },
+    {
+      "name": "datetime_scale",
+      "response": {
+        "dataset_id": "fixture.time",
+        "revision": 2,
+        "column_index": 0,
+        "name": "observed_at",
+        "dtype": "datetime",
+        "measure": "scale",
+        "missing_count": 1,
+        "n_unique": 3,
+        "stats": {
+          "kind": "temporal",
+          "min": "2025-01-01T00:00:00Z",
+          "max": "2025-01-02T00:00:00Z"
+        },
+        "sparkline_bins": [
+          {
+            "kind": "temporal",
+            "start": "2025-01-01T00:00:00Z",
+            "end": "2025-01-01T01:12:00Z",
+            "count": 1
+          },
+          {
+            "kind": "temporal",
+            "start": "2025-01-01T01:12:00Z",
+            "end": "2025-01-01T02:24:00Z",
+            "count": 0
+          },
+          {
+            "kind": "temporal",
+            "start": "2025-01-01T02:24:00Z",
+            "end": "2025-01-01T03:36:00Z",
+            "count": 0
+          },
+          {
+            "kind": "temporal",
+            "start": "2025-01-01T03:36:00Z",
+            "end": "2025-01-01T04:48:00Z",
+            "count": 0
+          },
+          {
+            "kind": "temporal",
+            "start": "2025-01-01T04:48:00Z",
+            "end": "2025-01-01T06:00:00Z",
+            "count": 0
+          },
+          {
+            "kind": "temporal",
+            "start": "2025-01-01T06:00:00Z",
+            "end": "2025-01-01T07:12:00Z",
+            "count": 0
+          },
+          {
+            "kind": "temporal",
+            "start": "2025-01-01T07:12:00Z",
+            "end": "2025-01-01T08:24:00Z",
+            "count": 0
+          },
+          {
+            "kind": "temporal",
+            "start": "2025-01-01T08:24:00Z",
+            "end": "2025-01-01T09:36:00Z",
+            "count": 0
+          },
+          {
+            "kind": "temporal",
+            "start": "2025-01-01T09:36:00Z",
+            "end": "2025-01-01T10:48:00Z",
+            "count": 0
+          },
+          {
+            "kind": "temporal",
+            "start": "2025-01-01T10:48:00Z",
+            "end": "2025-01-01T12:00:00Z",
+            "count": 0
+          },
+          {
+            "kind": "temporal",
+            "start": "2025-01-01T12:00:00Z",
+            "end": "2025-01-01T13:12:00Z",
+            "count": 1
+          },
+          {
+            "kind": "temporal",
+            "start": "2025-01-01T13:12:00Z",
+            "end": "2025-01-01T14:24:00Z",
+            "count": 0
+          },
+          {
+            "kind": "temporal",
+            "start": "2025-01-01T14:24:00Z",
+            "end": "2025-01-01T15:36:00Z",
+            "count": 0
+          },
+          {
+            "kind": "temporal",
+            "start": "2025-01-01T15:36:00Z",
+            "end": "2025-01-01T16:48:00Z",
+            "count": 0
+          },
+          {
+            "kind": "temporal",
+            "start": "2025-01-01T16:48:00Z",
+            "end": "2025-01-01T18:00:00Z",
+            "count": 0
+          },
+          {
+            "kind": "temporal",
+            "start": "2025-01-01T18:00:00Z",
+            "end": "2025-01-01T19:12:00Z",
+            "count": 0
+          },
+          {
+            "kind": "temporal",
+            "start": "2025-01-01T19:12:00Z",
+            "end": "2025-01-01T20:24:00Z",
+            "count": 0
+          },
+          {
+            "kind": "temporal",
+            "start": "2025-01-01T20:24:00Z",
+            "end": "2025-01-01T21:36:00Z",
+            "count": 0
+          },
+          {
+            "kind": "temporal",
+            "start": "2025-01-01T21:36:00Z",
+            "end": "2025-01-01T22:48:00Z",
+            "count": 0
+          },
+          {
+            "kind": "temporal",
+            "start": "2025-01-01T22:48:00Z",
+            "end": "2025-01-02T00:00:00Z",
+            "count": 1
+          }
+        ]
+      }
     }
   ],
   "revision_conflict_error": {
