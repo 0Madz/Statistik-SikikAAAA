@@ -23,8 +23,8 @@ Tanggal: 2026-12-16. Audit dilakukan dua putaran terhadap Bagian A dan B pada sa
 | Tes kontrak terhadap output mesin | Belum ada mesin | Terhalang |
 | E2E emulator, perf, audit lisensi APK | Belum ada Android/NDK/APK | Terhalang |
 | Release Go/No-Go dan signing | `docs/release/README.md`, `scripts/verify_elf_alignment.sh` | Gerbang produksi didokumentasikan; belum ada Gradle project, APK, signing proof, dependency graph, atau release workflow |
-| Dokumentasi status/CI/rilis | `README.md`, `docs/STATUS.md`, `docs/ci/`, `docs/release/`, `scripts/count_methods.py` | Status menyatakan keterbatasan nyata; katalog JSON `list_methods()` opsional dihitung via `STATFORGE_CATALOG_JSON`; parser unit-tested |
-| PR dan merge sesuai prefix agen | Branch sesi `arena/32cd5bad-statistik-sikikaaaa`; PR #2/#4/#5/#6/#7/#9/#10/#11/#12/#13/#15/#16/#17/#18/#19/#20/#21/#22 | Tetap pada branch sesi; seluruh check `validate` lulus dan PR merge |
+| Dokumentasi status/CI/rilis | `README.md`, `docs/STATUS.md`, `docs/ci/`, `docs/release/`, `scripts/count_methods.py` | Status menyatakan keterbatasan nyata; katalog JSON `list_methods()` opsional dihitung via `STATFORGE_CATALOG_JSON`; parser unit-tested; issue #24 meminta katalog/slots nyata untuk oracle |
+| PR dan merge sesuai prefix agen | Branch sesi `arena/32cd5bad-statistik-sikikaaaa`; PR #2/#4/#5/#6/#7/#9/#10/#11/#12/#13/#15/#16/#17/#18/#19/#20/#21/#22/#23 | Tetap pada branch sesi; seluruh check `validate` lulus dan PR merge |
 
 ## Putaran 2 — audit skeptis / kesenjangan tersisa
 
@@ -145,3 +145,16 @@ Kesimpulan: fondasi platform dan kontrak `dataset_apply` sudah merged serta dite
 
 - Checklist rilis merged lewat PR #22 (`e3bbb3f`) dengan `validate` pass. Tidak membuat workflow, APK, atau release palsu karena Android project dan signing configuration tidak ada.
 - Tes ELF/APK synthetic yang sudah ada hanya memeriksa verifier; setiap gerbang nyata tetap blocker hingga proyek APP/CORE hadir.
+
+## Audit prasyarat oracle method catalog (dua putaran)
+
+### Putaran 19 — coba siapkan oracle tanpa runtime
+
+- Native `R`/`Rscript` tidak tersedia. Menggunakan npm registry yang tersedia, package WebR 0.2.0 dieksekusi sementara di `/tmp`; R WebAssembly 4.3.0 berhasil menghitung `stats::t.test` (t = 0.707106781186547 untuk data uji). Tidak ada dependency WebR atau artefak wasm yang ditambahkan ke repo.
+- Eksperimen itu membuktikan fallback untuk memvalidasi potongan base-R, bukan platform CI/native R dan bukan hasil perbandingan terhadap StatForge.
+
+### Putaran 20 — cek interface dan batas
+
+- Charter menetapkan shape katalog dan registri method, tetapi repo belum punya `list_methods()` atau slot/options spesifik untuk setiap metode; request roles tidak boleh ditebak.
+- Issue CORE #24 meminta katalog machine-readable dan metadata method awal; #14 tetap meminta runtime data history/profile. Sampai tersedia, fixtures R yang membutuhkan payload method-specific ditahan agar tidak menghasilkan kontrak palsu.
+- `scripts/count_methods.py` hanya menghitung katalog nyata yang disediakan; tidak mengisi count dari registry atau synthetic sample.
