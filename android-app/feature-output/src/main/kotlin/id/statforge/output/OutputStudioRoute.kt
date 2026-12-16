@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -27,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,6 +74,7 @@ fun OutputStudioRoute(
     val scope = rememberCoroutineScope()
     var pendingTable by remember { mutableStateOf("") }
     var pendingFormat by remember { mutableStateOf("csv") }
+    var pendingSvg by remember { mutableStateOf("") }
     var exportNotice by remember { mutableStateOf<String?>(null) }
     var selectedResults by remember(results) { mutableStateOf(emptySet<Int>()) }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
@@ -87,6 +91,14 @@ fun OutputStudioRoute(
                     exportNotice = if (errorJson.isNotBlank()) EngineErrorMapper.map(errorJson, "id-ID").message
                     else "Ekspor belum dapat diselesaikan. Periksa dukungan format dari mesin."
                 }
+        }
+    }
+    val svgLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/svg+xml")) { uri ->
+        if (uri != null && pendingSvg.isNotBlank()) scope.launch {
+            val saved = runCatching { withContext(Dispatchers.IO) { writeToSaf(context, uri, pendingSvg) } }
+            saved.onSuccess { exportNotice = "Grafik diekspor sebagai SVG." }
+                .onFailure { exportNotice = "SVG belum dapat disimpan ke lokasi yang dipilih." }
+            pendingSvg = ""
         }
     }
     val parsed = remember(results) { results.mapNotNull { text -> runCatching { id.statforge.engine.api.EngineJson.codec.parseToJsonElement(text).jsonObject }.getOrNull() } }
@@ -124,11 +136,16 @@ fun OutputStudioRoute(
                             }
                         },
                         onExport = { table, format ->
-                        pendingTable = table.toString()
-                        pendingFormat = format
-                        val suffix = when (format) { "latex_booktabs" -> "tex"; "html" -> "html"; else -> "csv" }
-                        exportLauncher.launch("statforge-table.$suffix")
-                    })
+                            pendingTable = table.toString()
+                            pendingFormat = format
+                            val suffix = when (format) { "latex_booktabs" -> "tex"; "html" -> "html"; else -> "csv" }
+                            exportLauncher.launch("statforge-table.$suffix")
+                        },
+                        onExportSvg = { chart ->
+                            pendingSvg = buildChartSvg(chart)
+                            svgLauncher.launch("statforge-chart.svg")
+                        },
+                    )
                 }
             }
         }
@@ -136,7 +153,7 @@ fun OutputStudioRoute(
 }
 
 @Composable
-private fun ResultCard(result: JsonObject, selectedForComparison: Boolean, onToggleComparison: () -> Unit, onExport: (JsonObject, String) -> Unit) {
+private fun ResultCard(result: JsonObject, selectedForComparison: Boolean, onToggleComparison: () -> Unit, onExport: (JsonObject, String) -> Unit, onExportSvg: (JsonObject) -> Unit) {
     val methodId = result["method_id"].asDisplay()
     val methodTitle = result.optionalText("title_id").ifBlank { methodId }
     val profile = result["profile"].asDisplay()
@@ -165,7 +182,7 @@ private fun ResultCard(result: JsonObject, selectedForComparison: Boolean, onTog
                 val block = element as? JsonObject ?: return@forEach
                 when (block["type"].asDisplay()) {
                     "table" -> TableBlock(block, onExport)
-                    "chart" -> ChartBlock(block)
+                    "chart" -> ChartBlock(block, onExportSvg)
                     "text" -> TextBlock(block)
                     "model_result" -> ModelResultBlock(block)
                     else -> Unit // Forward-compatible: unknown block types are ignored.
@@ -274,10 +291,13 @@ private fun ModelResultBlock(block: JsonObject) {
 }
 
 @Composable
-private fun ChartBlock(block: JsonObject) {
+private fun ChartBlock(block: JsonObject, onExportSvg: (JsonObject) -> Unit) {
     val series = block["series"] as? JsonArray ?: JsonArray(emptyList())
     var tooltipText by remember(block) { mutableStateOf<String?>(null) }
-    Text("${block["title"].asDisplay()} · ${block["chart_kind"].asDisplay()}", style = MaterialTheme.typography.titleMedium)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text("${block["title"].asDisplay()} · ${block["chart_kind"].asDisplay()}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        OutlinedButton(onClick = { onExportSvg(block) }) { Text("SVG") }
+    }
     Text("${block["x_axis"].jsonObject["label"].asDisplay()}  /  ${block["y_axis"].jsonObject["label"].asDisplay()}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Canvas(Modifier.fillMaxWidth().height(230.dp).padding(8.dp).pointerInput(series) {
         detectTapGestures { tap ->
@@ -389,6 +409,68 @@ private fun ChartBlock(block: JsonObject) {
         Text("● ${element.jsonObject["name"].asDisplay()}", color = seriesColors[index % seriesColors.size], style = MaterialTheme.typography.labelSmall)
     }
 }
+
+private fun buildChartSvg(block: JsonObject): String {
+    val series = block["series"] as? JsonArray ?: JsonArray(emptyList())
+    val xSets = series.map { (it as? JsonObject)?.chartXValues().orEmpty() }
+    val allX = xSets.flatten()
+    val allY = series.flatMap { element ->
+        val entry = element as? JsonObject
+        entry?.let { it.numberList("y") + it.numberList("lo") + it.numberList("hi") }.orEmpty()
+    }
+    val width = 900.0; val height = 520.0; val left = 78.0; val right = 30.0; val top = 42.0; val bottom = 64.0
+    val plotWidth = width - left - right; val plotHeight = height - top - bottom
+    val minX = allX.minOrNull() ?: 0.0; val maxX = allX.maxOrNull() ?: 1.0
+    val minY = allY.minOrNull() ?: 0.0; val maxY = allY.maxOrNull() ?: 1.0
+    val spanX = (maxX - minX).takeIf { it != 0.0 } ?: 1.0
+    val spanY = (maxY - minY).takeIf { it != 0.0 } ?: 1.0
+    fun px(x: Double) = left + (x - minX) / spanX * plotWidth
+    fun py(y: Double) = top + (maxY - y) / spanY * plotHeight
+    val colors = listOf("#315D88", "#398276", "#9B6D32", "#765C9C", "#B05555")
+    val svg = StringBuilder()
+    svg.append("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"900\" height=\"520\" viewBox=\"0 0 900 520\">\n")
+    svg.append("<rect width=\"100%\" height=\"100%\" fill=\"white\"/>\n")
+    svg.append("<text x=\"78\" y=\"25\" font-family=\"sans-serif\" font-size=\"18\" font-weight=\"600\">${block.optionalText("title").xmlEscape()}</text>\n")
+    svg.append("<path d=\"M $left ${top} V ${height - bottom} H ${width - right}\" fill=\"none\" stroke=\"#64748B\" stroke-width=\"1.5\"/>\n")
+    svg.append("<text x=\"${width / 2}\" y=\"${height - 16}\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"13\">${block["x_axis"]?.jsonObject?.get("label").asDisplay().xmlEscape()}</text>\n")
+    svg.append("<text transform=\"translate(20 ${height / 2}) rotate(-90)\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"13\">${block["y_axis"]?.jsonObject?.get("label").asDisplay().xmlEscape()}</text>\n")
+    series.forEachIndexed { seriesIndex, element ->
+        val entry = element as? JsonObject ?: return@forEachIndexed
+        val xs = xSets[seriesIndex]; val ys = entry.nullableNumberList("y"); val count = minOf(xs.size, ys.size)
+        val color = colors[seriesIndex % colors.size]; val kind = entry.optionalText("kind")
+        val path = StringBuilder(); var started = false; var previousX = 0.0; var previousY = 0.0
+        for (i in 0 until count) {
+            val value = ys[i] ?: continue
+            val x = px(xs[i]); val y = py(value)
+            when {
+                kind == "points" -> svg.append("<circle cx=\"$x\" cy=\"$y\" r=\"4\" fill=\"$color\"/>\n")
+                kind == "bars" -> {
+                    val zero = 0.0.coerceIn(minY, maxY); val base = py(zero); val barWidth = (plotWidth / count.coerceAtLeast(1) / 2).coerceAtMost(18.0)
+                    svg.append("<rect x=\"${x - barWidth / 2}\" y=\"${minOf(y, base)}\" width=\"$barWidth\" height=\"${kotlin.math.abs(base - y)}\" fill=\"$color\" opacity=\"0.82\"/>\n")
+                }
+                kind == "step" -> {
+                    if (!started) { path.append("M $x $y"); started = true }
+                    else { val middle = (previousX + x) / 2; path.append(" L $middle $previousY L $middle $y L $x $y") }
+                    previousX = x; previousY = y
+                }
+                else -> { path.append(if (started) " L $x $y" else "M $x $y"); started = true }
+            }
+        }
+        if (path.isNotEmpty()) svg.append("<path d=\"$path\" fill=\"none\" stroke=\"$color\" stroke-width=\"2.5\"/>\n")
+        val low = entry.nullableNumberList("lo"); val high = entry.nullableNumberList("hi")
+        for (i in 0 until minOf(count, low.size, high.size)) {
+            val lo = low[i] ?: continue; val hi = high[i] ?: continue
+            svg.append("<line x1=\"${px(xs[i])}\" y1=\"${py(lo)}\" x2=\"${px(xs[i])}\" y2=\"${py(hi)}\" stroke=\"$color\" opacity=\"0.5\"/>\n")
+        }
+        val legendY = height - 42.0 + (seriesIndex / 4) * 17
+        val legendX = left + (seriesIndex % 4) * 190.0
+        svg.append("<circle cx=\"$legendX\" cy=\"$legendY\" r=\"4\" fill=\"$color\"/><text x=\"${legendX + 9}\" y=\"${legendY + 4}\" font-family=\"sans-serif\" font-size=\"12\">${entry.optionalText("name").xmlEscape()}</text>\n")
+    }
+    svg.append("</svg>")
+    return svg.toString()
+}
+
+private fun String.xmlEscape(): String = replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&apos;")
 
 private fun JsonObject.optionalText(key: String): String = this[key].takeUnless { it == null || it is JsonNull }?.asDisplay().orEmpty()
 private fun JsonObject.numberList(key: String): List<Double> = nullableNumberList(key).filterNotNull()

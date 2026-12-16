@@ -107,8 +107,8 @@
   merender tabel, chart dasar (line/step/points/bars/CI), model stats, text,
   references/DOI, collapsible result cards, serta ekspor tabel CSV/HTML/LaTeX
   via `EngineSession.exportTable`; Analyze menyimpan hasil sesi dan memberi
-  tautan ke Studio. Ini masih implementasi parsial: chart menerima tap untuk
-  tooltip titik terdekat (crosshair belum ada), belum SVG/PNG; compare masih
+  tautan ke Studio. Chart menerima tap untuk tooltip titik terdekat dan dapat
+  diekspor sebagai SVG (crosshair belum ada; PNG belum tersedia); compare masih
   ringkasan metadata (belum
   menyelaraskan nilai tabel), hasil belum persisten, dan tanpa engine/runtime
   belum bisa diuji.
