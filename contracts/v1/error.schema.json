@@ -26,7 +26,8 @@
         "E_NOT_ENOUGH_OBS",
         "E_NO_CONVERGENCE",
         "E_CANCELLED",
-        "E_INTERNAL"
+        "E_INTERNAL",
+        "E_REVISION_CONFLICT"
       ]
     },
     "message_id": {

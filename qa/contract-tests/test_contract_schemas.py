@@ -17,7 +17,7 @@ class ContractSchemaTests(unittest.TestCase):
         Draft202012Validator(SCHEMAS[name], registry=REGISTRY).validate(instance)
 
     def test_all_schemas_are_valid_draft_2020_12(self):
-        self.assertEqual(len(SCHEMAS), 8)
+        self.assertEqual(len(SCHEMAS), 10)
         for schema in SCHEMAS.values():
             Draft202012Validator.check_schema(schema)
 
@@ -78,10 +78,48 @@ class ContractSchemaTests(unittest.TestCase):
     def test_error_and_request_validation_results(self):
         self.validate("error.schema.json", {"code": "E_METHOD_NOT_IMPLEMENTED", "message_id": "planned",
             "message_en": "Not implemented", "suggested_actions": [], "details": {}, "technical": ""})
+        self.validate("error.schema.json", {"code": "E_REVISION_CONFLICT", "message_id": "stale",
+            "message_en": "Dataset changed", "suggested_actions": [],
+            "details": {"expected_revision": 3, "current_revision": 4}, "technical": ""})
         self.validate("validate-result.schema.json", {"ok": False, "issues": [{
             "severity": "error", "slot": "dependent", "column": "category", "code": "E_TYPE_MISMATCH",
             "message_id": "numeric_required", "message_en": "A numeric column is required",
             "fix": {"action_id": "make_dummies", "label_id": "dummy", "label_en": "Create dummies", "payload": {}}}]})
+
+    def test_dataset_operation_examples_and_response(self):
+        fixtures = json.loads((SCHEMA_DIR / "examples/dataset-operations.json").read_text(encoding="utf-8"))
+        self.assertEqual(fixtures["contract"], "1.0")
+        self.assertEqual(len(fixtures["examples"]), 13)
+        for example in fixtures["examples"]:
+            with self.subTest(operation=example["name"]):
+                self.validate("dataset-operation.schema.json", example["request"])
+        self.validate("dataset-operation-result.schema.json", {
+            "contract": "1.0", "op": "set_measure", "changed": True,
+            "revision_before": 3, "revision_after": 4, "affected_rows": None,
+            "affected_columns": ["score"], "warnings": [],
+            "dataset_info": {"dataset_id": "d1", "name": "sample", "n_rows": 1,
+                "n_cols": 1, "revision": 4, "can_undo": True, "can_redo": False,
+                "filter_active": False, "weight_col": None, "split_cols": [], "columns": []},
+        })
+
+    def test_invalid_operation_is_rejected(self):
+        operation = {"contract":"1.0", "op":"execute_code", "expected_revision":0, "args":{}}
+        validator = Draft202012Validator(SCHEMAS["dataset-operation.schema.json"], registry=REGISTRY)
+        self.assertTrue(list(validator.iter_errors(operation)))
+
+    def test_operation_schema_rejects_unsafe_or_ambiguous_arguments(self):
+        validator = Draft202012Validator(SCHEMAS["dataset-operation.schema.json"], registry=REGISTRY)
+        invalid = [
+            {"contract":"1.0", "op":"compute", "expected_revision":0,
+             "args":{"new_column":"x2", "expression":{"op":"call","function":"system","arguments":[]}}},
+            {"contract":"1.0", "op":"compute", "expected_revision":0,
+             "args":{"new_column":"x2", "expression":{"op":"call","function":"round","arguments":[{"op":"literal","value":1},{"op":"literal","value":2},{"op":"literal","value":3}]}}},
+            {"contract":"1.0", "op":"sort", "expected_revision":0,
+             "args":{"keys":[{"column":"x","direction":"asc","nulls":"last"}],"stable":False}},
+        ]
+        for operation in invalid:
+            with self.subTest(operation=operation["op"]):
+                self.assertTrue(list(validator.iter_errors(operation)))
 
     def test_invalid_request_is_rejected(self):
         request = {"contract": "1.0", "method_id": "general.reg.ols", "dataset_id": "d1",

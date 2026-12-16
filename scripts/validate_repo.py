@@ -18,8 +18,8 @@ def main() -> int:
         print("FAIL: docs/CHARTER.md differs from Bagian A in the saved master prompt")
         return 1
     schema_files = sorted((ROOT / "contracts/v1").glob("*.schema.json"))
-    if len(schema_files) != 8:
-        print(f"FAIL: expected 8 contract schemas, found {len(schema_files)}")
+    if len(schema_files) != 10:
+        print(f"FAIL: expected 10 contract schemas, found {len(schema_files)}")
         return 1
     parsed_schemas = {}
     for path in schema_files:
@@ -62,6 +62,8 @@ def main() -> int:
             "error": {"code":"E_INTERNAL","message_id":"err","message_en":"error","suggested_actions":[],"details":{},"technical":""},
             "validate-result": {"ok":True,"issues":[]},
             "job-poll": {"state":"running","progress":0,"stage":"starting"},
+            "dataset-operation": {"contract":"1.0","op":"set_measure","expected_revision":0,"args":{"column":"x","measure":"scale"}},
+            "dataset-operation-result": {"contract":"1.0","op":"set_measure","changed":True,"revision_before":0,"revision_after":1,"affected_rows":None,"affected_columns":["x"],"dataset_info":{"dataset_id":"d1","name":"sample","n_rows":0,"n_cols":0,"revision":1,"can_undo":True,"can_redo":False,"filter_active":False,"weight_col":None,"split_cols":[],"columns":[]},"warnings":[]},
         }
         for name, sample in samples.items():
             Draft202012Validator(parsed_schemas[name], registry=registry).validate(sample)
@@ -69,6 +71,9 @@ def main() -> int:
         error_sample = samples["error"]
         Draft202012Validator(parsed_schemas["job-poll"], registry=registry).validate({"state":"succeeded","progress":100,"stage":"complete","result":result_sample})
         Draft202012Validator(parsed_schemas["job-poll"], registry=registry).validate({"state":"failed","progress":50,"stage":"failed","error":error_sample})
+        operation_examples = json.loads((ROOT / "contracts/v1/examples/dataset-operations.json").read_text(encoding="utf-8"))
+        for example in operation_examples["examples"]:
+            Draft202012Validator(parsed_schemas["dataset-operation"], registry=registry).validate(example["request"])
         jsonschema_checks = True
     try:
         ownership = json.loads((ROOT / ".github/ownership.yml").read_text(encoding="utf-8"))
@@ -78,7 +83,7 @@ def main() -> int:
     if set(ownership) != {"agent-core/", "agent-app/", "agent-platform/"}:
         print("FAIL: ownership policy has unexpected agent branch prefixes")
         return 1
-    schema_status = "Draft 2020-12 metaschema + 9 sample payloads pass" if jsonschema_checks else "JSON parsed (install jsonschema for metaschema/payload checks)"
+    schema_status = "Draft 2020-12 metaschema, contract examples, and operation examples pass" if jsonschema_checks else "JSON parsed (install jsonschema for metaschema/payload checks)"
     print(f"PASS: Charter byte-equivalent; {len(schema_files)} schemas: {schema_status}; ownership policy parses.")
     return 0
 

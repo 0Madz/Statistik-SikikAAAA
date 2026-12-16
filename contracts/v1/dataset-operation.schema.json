@@ -1,0 +1,880 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://statforge.id/contracts/v1/dataset-operation.schema.json",
+  "title": "Dataset operation request",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "contract",
+        "op",
+        "expected_revision",
+        "args"
+      ],
+      "properties": {
+        "contract": {
+          "const": "1.0"
+        },
+        "op": {
+          "const": "set_measure"
+        },
+        "expected_revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "args": {
+          "type": "object",
+          "required": [
+            "column",
+            "measure"
+          ],
+          "properties": {
+            "column": {
+              "type": "string",
+              "minLength": 1
+            },
+            "measure": {
+              "enum": [
+                "nominal",
+                "ordinal",
+                "scale"
+              ]
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    {
+      "type": "object",
+      "required": [
+        "contract",
+        "op",
+        "expected_revision",
+        "args"
+      ],
+      "properties": {
+        "contract": {
+          "const": "1.0"
+        },
+        "op": {
+          "const": "rename"
+        },
+        "expected_revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "args": {
+          "type": "object",
+          "required": [
+            "column",
+            "new_name"
+          ],
+          "properties": {
+            "column": {
+              "type": "string",
+              "minLength": 1
+            },
+            "new_name": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    {
+      "type": "object",
+      "required": [
+        "contract",
+        "op",
+        "expected_revision",
+        "args"
+      ],
+      "properties": {
+        "contract": {
+          "const": "1.0"
+        },
+        "op": {
+          "const": "compute"
+        },
+        "expected_revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "args": {
+          "type": "object",
+          "required": [
+            "new_column",
+            "expression"
+          ],
+          "properties": {
+            "new_column": {
+              "type": "string",
+              "minLength": 1
+            },
+            "expression": {
+              "$ref": "#/$defs/expression"
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    {
+      "type": "object",
+      "required": [
+        "contract",
+        "op",
+        "expected_revision",
+        "args"
+      ],
+      "properties": {
+        "contract": {
+          "const": "1.0"
+        },
+        "op": {
+          "const": "recode"
+        },
+        "expected_revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "args": {
+          "type": "object",
+          "required": [
+            "source_column",
+            "target_column",
+            "mappings",
+            "unmatched"
+          ],
+          "properties": {
+            "source_column": {
+              "type": "string",
+              "minLength": 1
+            },
+            "target_column": {
+              "type": "string",
+              "minLength": 1
+            },
+            "mappings": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "$id": "https://statforge.id/contracts/v1/Value mapping.schema.json",
+                "title": "Value mapping",
+                "type": "object",
+                "required": [
+                  "from",
+                  "to"
+                ],
+                "properties": {
+                  "from": {
+                    "type": [
+                      "string",
+                      "number",
+                      "integer",
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "to": {
+                    "type": [
+                      "string",
+                      "number",
+                      "integer",
+                      "boolean",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            },
+            "unmatched": {
+              "enum": [
+                "keep",
+                "missing"
+              ]
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    {
+      "type": "object",
+      "required": [
+        "contract",
+        "op",
+        "expected_revision",
+        "args"
+      ],
+      "properties": {
+        "contract": {
+          "const": "1.0"
+        },
+        "op": {
+          "const": "filter"
+        },
+        "expected_revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "args": {
+          "type": "object",
+          "required": [
+            "expression"
+          ],
+          "properties": {
+            "expression": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "$ref": "#/$defs/expression"
+                }
+              ]
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    {
+      "type": "object",
+      "required": [
+        "contract",
+        "op",
+        "expected_revision",
+        "args"
+      ],
+      "properties": {
+        "contract": {
+          "const": "1.0"
+        },
+        "op": {
+          "const": "set_value_labels"
+        },
+        "expected_revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "args": {
+          "type": "object",
+          "required": [
+            "column",
+            "labels",
+            "mode"
+          ],
+          "properties": {
+            "column": {
+              "type": "string",
+              "minLength": 1
+            },
+            "labels": {
+              "type": "array",
+              "items": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "$id": "https://statforge.id/contracts/v1/Value label.schema.json",
+                "title": "Value label",
+                "type": "object",
+                "required": [
+                  "value",
+                  "label"
+                ],
+                "properties": {
+                  "value": {
+                    "type": [
+                      "string",
+                      "number",
+                      "integer",
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "label": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "mode": {
+              "enum": [
+                "replace",
+                "merge"
+              ]
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    {
+      "type": "object",
+      "required": [
+        "contract",
+        "op",
+        "expected_revision",
+        "args"
+      ],
+      "properties": {
+        "contract": {
+          "const": "1.0"
+        },
+        "op": {
+          "const": "set_user_missing"
+        },
+        "expected_revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "args": {
+          "type": "object",
+          "required": [
+            "column",
+            "values",
+            "mode"
+          ],
+          "properties": {
+            "column": {
+              "type": "string",
+              "minLength": 1
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "string",
+                  "number",
+                  "integer",
+                  "boolean",
+                  "null"
+                ],
+                "not": {
+                  "type": "null"
+                }
+              },
+              "uniqueItems": true
+            },
+            "mode": {
+              "enum": [
+                "replace",
+                "merge"
+              ]
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    {
+      "type": "object",
+      "required": [
+        "contract",
+        "op",
+        "expected_revision",
+        "args"
+      ],
+      "properties": {
+        "contract": {
+          "const": "1.0"
+        },
+        "op": {
+          "const": "edit_cell"
+        },
+        "expected_revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "args": {
+          "type": "object",
+          "required": [
+            "row_index",
+            "column",
+            "value"
+          ],
+          "properties": {
+            "row_index": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "column": {
+              "type": "string",
+              "minLength": 1
+            },
+            "value": {
+              "type": [
+                "string",
+                "number",
+                "integer",
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    {
+      "type": "object",
+      "required": [
+        "contract",
+        "op",
+        "expected_revision",
+        "args"
+      ],
+      "properties": {
+        "contract": {
+          "const": "1.0"
+        },
+        "op": {
+          "const": "sort"
+        },
+        "expected_revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "args": {
+          "type": "object",
+          "required": [
+            "keys",
+            "stable"
+          ],
+          "properties": {
+            "keys": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "$id": "https://statforge.id/contracts/v1/Sort key.schema.json",
+                "title": "Sort key",
+                "type": "object",
+                "required": [
+                  "column",
+                  "direction",
+                  "nulls"
+                ],
+                "properties": {
+                  "column": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "direction": {
+                    "enum": [
+                      "asc",
+                      "desc"
+                    ]
+                  },
+                  "nulls": {
+                    "enum": [
+                      "first",
+                      "last"
+                    ]
+                  }
+                }
+              }
+            },
+            "stable": {
+              "const": true
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    {
+      "type": "object",
+      "required": [
+        "contract",
+        "op",
+        "expected_revision",
+        "args"
+      ],
+      "properties": {
+        "contract": {
+          "const": "1.0"
+        },
+        "op": {
+          "const": "drop_column"
+        },
+        "expected_revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "args": {
+          "type": "object",
+          "required": [
+            "column"
+          ],
+          "properties": {
+            "column": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    {
+      "type": "object",
+      "required": [
+        "contract",
+        "op",
+        "expected_revision",
+        "args"
+      ],
+      "properties": {
+        "contract": {
+          "const": "1.0"
+        },
+        "op": {
+          "const": "make_dummies"
+        },
+        "expected_revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "args": {
+          "type": "object",
+          "required": [
+            "column",
+            "categories",
+            "new_names",
+            "drop_original"
+          ],
+          "properties": {
+            "column": {
+              "type": "string",
+              "minLength": 1
+            },
+            "categories": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": [
+                  "string",
+                  "number",
+                  "integer",
+                  "boolean",
+                  "null"
+                ]
+              }
+            },
+            "new_names": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "drop_original": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    {
+      "type": "object",
+      "required": [
+        "contract",
+        "op",
+        "expected_revision",
+        "args"
+      ],
+      "properties": {
+        "contract": {
+          "const": "1.0"
+        },
+        "op": {
+          "const": "split"
+        },
+        "expected_revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "args": {
+          "type": "object",
+          "required": [
+            "columns"
+          ],
+          "properties": {
+            "columns": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    {
+      "type": "object",
+      "required": [
+        "contract",
+        "op",
+        "expected_revision",
+        "args"
+      ],
+      "properties": {
+        "contract": {
+          "const": "1.0"
+        },
+        "op": {
+          "const": "weight"
+        },
+        "expected_revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "args": {
+          "type": "object",
+          "required": [
+            "column"
+          ],
+          "properties": {
+            "column": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  ],
+  "$defs": {
+    "expression": {
+      "anyOf": [
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "column"
+          ],
+          "properties": {
+            "op": {
+              "const": "column"
+            },
+            "column": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "value"
+          ],
+          "properties": {
+            "op": {
+              "const": "literal"
+            },
+            "value": {
+              "type": [
+                "string",
+                "number",
+                "integer",
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "operator",
+            "operand"
+          ],
+          "properties": {
+            "op": {
+              "const": "unary"
+            },
+            "operator": {
+              "enum": [
+                "neg",
+                "not"
+              ]
+            },
+            "operand": {
+              "$ref": "#/$defs/expression"
+            }
+          },
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "operator",
+            "left",
+            "right"
+          ],
+          "properties": {
+            "op": {
+              "const": "binary"
+            },
+            "operator": {
+              "enum": [
+                "add",
+                "sub",
+                "mul",
+                "div",
+                "pow",
+                "eq",
+                "ne",
+                "lt",
+                "le",
+                "gt",
+                "ge",
+                "and",
+                "or"
+              ]
+            },
+            "left": {
+              "$ref": "#/$defs/expression"
+            },
+            "right": {
+              "$ref": "#/$defs/expression"
+            }
+          },
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "function",
+            "arguments"
+          ],
+          "properties": {
+            "op": {
+              "const": "call"
+            },
+            "function": {
+              "enum": [
+                "abs",
+                "sqrt",
+                "exp",
+                "ln",
+                "log10",
+                "round",
+                "lower",
+                "upper",
+                "trim",
+                "concat",
+                "is_missing"
+              ]
+            },
+            "arguments": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/expression"
+              }
+            }
+          },
+          "additionalProperties": true,
+          "allOf": [
+            {
+              "oneOf": [
+                {
+                  "properties": {
+                    "function": {
+                      "enum": [
+                        "abs",
+                        "sqrt",
+                        "exp",
+                        "ln",
+                        "log10",
+                        "lower",
+                        "upper",
+                        "trim",
+                        "is_missing"
+                      ]
+                    },
+                    "arguments": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 1
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "function": {
+                      "const": "round"
+                    },
+                    "arguments": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 2
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "function": {
+                      "const": "concat"
+                    },
+                    "arguments": {
+                      "type": "array",
+                      "minItems": 1
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "description": "Version 1 additive operation union passed to Session.dataset_apply(dataset_id, op_json). Unknown fields are ignored for forward compatibility."
+}
