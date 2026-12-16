@@ -1,0 +1,326 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://statforge.id/contracts/v1/dataset-column-profile.schema.json",
+  "title": "Dataset column profile",
+  "type": "object",
+  "required": [
+    "dataset_id",
+    "revision",
+    "column_index",
+    "name",
+    "dtype",
+    "measure",
+    "missing_count",
+    "n_unique",
+    "stats",
+    "sparkline_bins"
+  ],
+  "properties": {
+    "dataset_id": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "column_index": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "name": {
+      "type": "string"
+    },
+    "dtype": {
+      "enum": [
+        "f64",
+        "i64",
+        "str",
+        "bool",
+        "date",
+        "datetime"
+      ]
+    },
+    "measure": {
+      "enum": [
+        "nominal",
+        "ordinal",
+        "scale"
+      ]
+    },
+    "missing_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "n_unique": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "stats": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "min",
+            "max",
+            "mean",
+            "sd",
+            "median",
+            "q1",
+            "q3"
+          ],
+          "properties": {
+            "kind": {
+              "const": "numeric"
+            },
+            "min": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "max": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "mean": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "sd": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "median": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "q1": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "q3": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "mode",
+            "top_categories",
+            "other_count"
+          ],
+          "properties": {
+            "kind": {
+              "const": "categorical"
+            },
+            "mode": {
+              "type": [
+                "string",
+                "number",
+                "integer",
+                "boolean",
+                "null"
+              ]
+            },
+            "top_categories": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "type": "object",
+                "required": [
+                  "value",
+                  "label",
+                  "count"
+                ],
+                "properties": {
+                  "value": {
+                    "type": [
+                      "string",
+                      "number",
+                      "integer",
+                      "boolean"
+                    ],
+                    "not": {
+                      "type": "null"
+                    }
+                  },
+                  "label": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "additionalProperties": true
+              }
+            },
+            "other_count": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "min",
+            "max"
+          ],
+          "properties": {
+            "kind": {
+              "const": "temporal"
+            },
+            "min": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "max": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": true
+        }
+      ]
+    },
+    "sparkline_bins": {
+      "type": "array",
+      "maxItems": 21,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "start",
+              "end",
+              "count"
+            ],
+            "properties": {
+              "kind": {
+                "const": "numeric"
+              },
+              "start": {
+                "type": "number"
+              },
+              "end": {
+                "type": "number"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": true
+          },
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "value",
+              "label",
+              "count"
+            ],
+            "properties": {
+              "kind": {
+                "const": "categorical"
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "number",
+                  "integer",
+                  "boolean"
+                ],
+                "not": {
+                  "type": "null"
+                }
+              },
+              "label": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": true
+          },
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "count"
+            ],
+            "properties": {
+              "kind": {
+                "const": "other"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": true
+          },
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "start",
+              "end",
+              "count"
+            ],
+            "properties": {
+              "kind": {
+                "const": "temporal"
+              },
+              "start": {
+                "type": "string"
+              },
+              "end": {
+                "type": "string"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": true
+          }
+        ]
+      }
+    }
+  },
+  "additionalProperties": true
+}

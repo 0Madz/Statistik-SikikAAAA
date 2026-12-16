@@ -22,18 +22,19 @@ Belum ada progres terdokumentasi untuk area ini.
 
 # Progres PLATFORM
 
-## Fase aktif: fondasi license policy dan ELF CI selesai; audit dependency menunggu Cargo graph
+## Fase aktif: respons history/profile dataset (amendment #8); runtime tetap menunggu CORE
 
 - **Audit awal (2026-12-16):** `git status --short --branch`, `git log -1 --oneline`, `git fetch --all --prune`, `ls -la`. Hasil: branch aktif `arena/32cd5bad-statistik-sikikaaaa`, commit dasar `aea995c Initial commit`, remote `origin/main` setara, hanya `LICENSE` sebelum perubahan; tidak ditemukan Rust/Cargo, R, Android/Gradle, atau actionlint di PATH.
 - **Prompt disimpan:** master prompt lengkap disalin ke `docs/prompts/03-AGEN-3-PLATFORM-ci-qa-rilis.md`; Bagian A disalin verbatim ke `docs/CHARTER.md`.
-- **Publikasi:** PR #2 (fondasi), #4 (dataset operation contract), #5/#7 (status/traceability), #6 (ELF regression), dan #9 (license policy) lulus check `validate` dan di-merge ke `main` (`eb9c9fba`, `392a5eb`, `6ec9e1e`, `b7d6945`, `94c223d`, `9826e12`), 2026-12-16.
+- **Publikasi:** PR #2 (fondasi), #4 (dataset operation contract), #5/#7/#10 (status/traceability), #6 (ELF regression), dan #9 (license policy) lulus check `validate` dan di-merge ke `main` (`eb9c9fba`, `392a5eb`, `6ec9e1e`, `b7d6945`, `94c223d`, `9826e12`, `30e83de`), 2026-12-16.
 - **Fondasi:** workflow penjaga, allowlist, pemindai secret/ukuran, pemeriksa Charter/skema, 10 skema kontrak, skrip alignment ELF, dokumen CI dan status telah ditambahkan.
 - **Regression alignment di CI:** `qa/guard-tests/test_elf_alignment.py` mengompilasi ELF 16 KB/4 KB sementara dan memeriksa `.so` dalam APK ZIP fixture; ini menguji verifier secara berulang, bukan APK produksi.
 - **License policy:** `deny.toml` dan ADR PLATFORM-0003 menetapkan allowlist persis Charter A.9 serta membatasi registry/Git sources. PR #9 lulus CI; pemeriksaan TOML/policy struktural masuk ke guard. `cargo deny check` belum dijalankan karena `rust-core` dan `Cargo.lock` tidak ada.
-- **Penguatan QA kontrak:** `qa/contract-tests/test_contract_schemas.py` kini mencakup sembilan tes schema-level, contoh 13 operasi dataset, dan respons operasi lintas-referensi. Tes ini bukan pengganti validasi output mesin nyata.
+- **Penguatan QA kontrak:** `qa/contract-tests/test_contract_schemas.py` kini mencakup 11 tes schema-level untuk catalog, DatasetOperation, response history/profile, dan error. Tes ini bukan pengganti validasi output mesin nyata.
+- **Amendment response #8:** issue APP diformalkan menurut A.10; schema undo/redo, column profile, numeric/categorical examples, serta contoh `E_REVISION_CONFLICT` disiapkan di contracts/v1 dan ADR PLATFORM-0004. Menunggu validasi/PR; runtime CORE belum ada.
 - **Amendment dataset operation:** issue APP #3 diformalkan dengan label tiga agen; schema request/response, 13 contoh, revision/transaksi, dan `E_REVISION_CONFLICT` masuk ke `main` melalui PR #4. Issue #3 ditutup sebagai kontrak-definition selesai; CORE runtime tetap belum tersedia.
 - **CI terbaru:** PR #6 menguji ELF fixture otomatis dan PR #9 menguji allowlist license; check `validate` keduanya lulus pada 2026-12-16.
-- **Tes lokal (2026-12-16):** `PYTHONPATH=/tmp/arena-jsonschema python3 scripts/validate_repo.py` lulus (Charter byte-identik, 10 skema JSON lolos metaschema Draft 2020-12, seluruh contoh kontrak dan 13 contoh operasi lolos); `python3 -m unittest discover -s qa/guard-tests -v` lulus 12 tes guard (termasuk allowlist lisensi dan kompilasi fixture C ELF 16 KB/4 KB serta APK fixture) dan `python3 -m unittest discover -s qa/contract-tests -v` lulus 9 tes; uji allow/deny guard sesuai harapan; `bash -n scripts/status.sh scripts/verify_elf_alignment.sh` lulus; PyYAML 6.0.5 parse workflow valid.
+- **Tes lokal (2026-12-16):** `PYTHONPATH=/tmp/arena-jsonschema python3 scripts/validate_repo.py` lulus (Charter byte-identik, 12 skema JSON lolos metaschema Draft 2020-12, seluruh contoh kontrak, operasi, history, profile, dan revision conflict lolos); `python3 -m unittest discover -s qa/guard-tests -v` lulus 12 tes guard (termasuk allowlist lisensi dan kompilasi fixture C ELF 16 KB/4 KB serta APK fixture) dan `python3 -m unittest discover -s qa/contract-tests -v` lulus 11 tes; uji allow/deny guard sesuai harapan; `bash -n scripts/status.sh scripts/verify_elf_alignment.sh` lulus; PyYAML 6.0.5 parse workflow valid.
 - **Actionlint:** tidak tersedia di PATH. Unduhan rilis v1.7.12 gagal saat HTTPS diarahkan ke `release-assets.githubusercontent.com` (akses host tersebut tidak tersedia di sandbox). Workflow menggunakan parser YAML terpin dan pemeriksaan struktur; actionlint belum diklaim lulus.
 
 ## Yang belum selesai / terhalang
@@ -42,7 +43,7 @@ CORE dan APP belum menyediakan implementasi atau build system. Karena itu bridge
 
 ## Berikutnya
 
-Pantau perubahan CORE/APP; saat `rust-core/` atau `android-app/` muncul, verifikasi ulang toolchain lalu aktifkan workflow/bridge sesuai versi nyata. Jalankan oracle dan tes output runtime begitu engine/catalog tersedia. Saat ini tidak ada issue lintas-agen terbuka berlabel agen.
+Selesaikan schema/example responses untuk issue #8 dan tutup setelah merged; lalu pantau perubahan CORE/APP. Saat `rust-core/` atau `android-app/` muncul, verifikasi ulang toolchain lalu aktifkan workflow/bridge. Jalankan oracle dan tes output runtime begitu engine/catalog tersedia.
 
 ## Katalog metode
 
@@ -55,5 +56,5 @@ Belum ada laporan oracle.
 ## Isu terbuka per label
 
 - `for:core`: 1
-- `for:app`: 0
-- `for:platform`: 0
+- `for:app`: 1
+- `for:platform`: 1
