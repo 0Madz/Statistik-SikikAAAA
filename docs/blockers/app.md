@@ -1,6 +1,6 @@
 # Blockers — AGEN-2 `APP`
 
-> Diperbarui: 2026-12-16 (sesi A0/A1 pertama). Sesuai Charter A.3 poin 2,
+> Diperbarui: 2026-12-16 (sesi A0–A2). Sesuai Charter A.3 poin 2,
 > setiap blocker dicatat **setelah** mencoba ≥ 3 jalan keluar berbeda.
 
 ## B-APP-01 — Sandbox tanpa JDK, Android SDK, dan akses Maven/Google (KERAS)
@@ -37,27 +37,32 @@ layar jujur "mesin belum terpasang" (produksi). Setiap awal siklus:
 `git fetch` dan cek apakah `rust-core/` / `android-app/engine-bridge/`
 sudah masuk `main`; bila ya, rebase dan jalankan integrasi nyata.
 Status setelah `git fetch --all` pada 2026-12-16: `origin/main` berada di
-`eb9c9fb`; berisi Charter, schemas, CI guard, dokumentasi PLATFORM, tetapi
-belum ada `rust-core/` atau `android-app/engine-bridge/`. Branch APP direbase
-ke `origin/main`; lanjutkan dengan fallback.
+`b7d6945`; berisi Charter, schemas, CI guard, dokumentasi PLATFORM dan tes
+kontrak, tetapi belum ada `rust-core/` atau `android-app/engine-bridge/`.
+Branch APP direbase ke `origin/main`; lanjutkan dengan fallback.
 
-## B-APP-03 — Bentuk `datasetApply` tidak ditentukan Charter v1 (DIHARAPKAN / dependensi CORE)
+## B-APP-03 — Kontrak payload `datasetApply` v1 (TERATASI DI MAIN)
 
-`EngineSession.datasetApply(datasetId, opJson)` terdefinisi sebagai fungsi, dan
-nama operasi (compute/recode/filter/split/weight/set_measure/value labels/
-missing/edit/rename/drop/sort/dummy) tercantum, tetapi skema payload `opJson`
-dan response tidak dibekukan. `datasetUndo/Redo` response/history semantics
-serta bentuk pasti response `datasetColumnProfile` juga belum punya skema.
-APP **tidak mengarang** payload produksi karena dapat diam-diam membuat mutasi
-data yang salah. Sample open, paged grid, serta impor/ekspor SAF tetap
-independen dan dilanjutkan; profile/history UI masih perlu diuji terhadap
-kontrak respons yang nyata.
+Issue [#3](https://github.com/0Madz/Statistik-SikikAAAA/issues/3) diselesaikan
+melalui PR #4 (merge commit `392a5eb`). Schema request/response, contoh 13
+operasi, aturan revision, atomisitas, dan konflik tersedia di
+`contracts/v1/dataset-operation*.schema.json`, `contracts/v1/examples/`, dan
+`docs/adr/PLATFORM-0002-dataset-operation-contract.md`. AGEN-2 sekarang membangun
+payload dari schema itu; tidak lagi ada blocker kontrak untuk `datasetApply`.
 
-- Isu tak-memblokir dibuat: [#3 — Specify dataset_apply operation JSON contract](https://github.com/0Madz/Statistik-SikikAAAA/issues/3) (`for:core`).
-- Fallback: fitur transformasi hanya ditampilkan setelah menerima schema nyata;
-  tidak ada tombol mati atau panggilan `datasetApply` dengan JSON tebakan.
+**Catatan tegas:** schema ini tidak membuktikan CORE runtime tersedia. Pada
+`origin/main=b7d6945` masih tidak ada `rust-core/` maupun `engine-bridge`; operasi
+hanya dapat dikonfirmasi ketika backend nyata terpasang.
 
-## B-APP-04 — getartcraft.com tidak dapat diakses (RINGAN)
+## B-APP-04 — Shape response Undo/Redo dan Column Profile belum dispesifikasikan (RINGAN / for:core)
+
+Kontrak operasi merge menetapkan result `dataset_info`, tetapi tidak menentukan
+success response `datasetUndo/Redo` maupun skema `datasetColumnProfile`.
+Permintaan spesifik dicatat di [issue #8](https://github.com/0Madz/Statistik-SikikAAAA/issues/8).
+UI mengonsumsi field yang disebut Charter, tetapi tidak mengklaim integration
+teruji. Tidak menghambat pembuatan payload operasi yang kini tervalidasi.
+
+## B-APP-05 — getartcraft.com tidak dapat diakses (RINGAN)
 
 Host di luar allowlist sandbox. Dilanjutkan dengan pengetahuan M3 Expressive
 terverifikasi; dicatat jujur di `docs/design/references/getartcraft.md`.

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import id.statforge.engine.api.ColumnProfile
 import id.statforge.engine.api.DatasetInfo
+import id.statforge.engine.api.DatasetOperationResult
 import id.statforge.engine.api.EngineErrorMapper
 import id.statforge.engine.api.EngineGateway
 import id.statforge.engine.api.EngineJson
@@ -102,6 +103,28 @@ class DataStudioViewModel(
 
     fun undo() = applyHistory(redo = false)
     fun redo() = applyHistory(redo = true)
+
+    fun applyOperation(requestJson: String) = execute {
+        val before = _state.value.dataset ?: return@execute
+        val result = EngineJson.decode<DatasetOperationResult>(session.datasetApply(before.dataset_id, requestJson))
+        require(result.contract == "1.0") { "Unsupported dataset operation response contract" }
+        require(result.revision_before == before.revision) { "Dataset operation revision mismatch" }
+        require(result.dataset_info.revision == result.revision_after) { "Dataset operation response is internally inconsistent" }
+        require(if (result.changed) result.revision_after == result.revision_before + 1 else result.revision_after == result.revision_before) {
+            "Dataset operation violated revision semantics"
+        }
+        val safeOffset = _state.value.offset.coerceAtMost((result.dataset_info.n_rows - 1).coerceAtLeast(0))
+        _state.value = _state.value.copy(dataset = result.dataset_info)
+        refreshRows(safeOffset)
+        val warning = result.warnings.firstOrNull()?.message_id
+        _state.value = _state.value.copy(
+            notice = when {
+                warning != null -> warning
+                result.changed -> "Perubahan tersimpan. Revisi data ${result.revision_after}."
+                else -> "Tidak ada perubahan pada data."
+            },
+        )
+    }
 
     /** Writes through the engine to a cache path; the SAF route streams it to user storage. */
     suspend fun saveDataset(path: String, format: String): Boolean {

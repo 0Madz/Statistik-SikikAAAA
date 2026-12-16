@@ -15,19 +15,25 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,8 +42,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -71,6 +79,7 @@ fun DataStudioRoute(gateway: EngineGateway, session: EngineSession, modifier: Mo
     val state by model.state.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var operationEditor by remember { mutableStateOf(false) }
 
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
@@ -124,7 +133,8 @@ fun DataStudioRoute(gateway: EngineGateway, session: EngineSession, modifier: Mo
             }
         } else {
             DatasetWorkspace(state = state, onUndo = model::undo, onRedo = model::redo,
-                onPrevious = model::loadPrevious, onNext = model::loadNext, onInspect = model::inspectColumn)
+                onPrevious = model::loadPrevious, onNext = model::loadNext, onInspect = model::inspectColumn,
+                onOperations = { operationEditor = true })
         }
 
         state.notice?.let { message ->
@@ -132,6 +142,19 @@ fun DataStudioRoute(gateway: EngineGateway, session: EngineSession, modifier: Mo
                 Text(message, Modifier.fillMaxWidth().padding(12.dp), color = MaterialTheme.colorScheme.onSecondaryContainer)
             }
         }
+    }
+
+    if (operationEditor && state.dataset != null) {
+        DatasetOperationDialog(
+            dataset = state.dataset,
+            busy = state.busy,
+            onDismiss = { operationEditor = false },
+            onSubmit = { kind, input ->
+                runCatching { DatasetOperationFactory.build(kind, state.dataset.revision, input, state.dataset) }
+                    .onSuccess { request -> model.applyOperation(request); operationEditor = false }
+                    .onFailure { failure -> model.reportNotice(failure.message ?: "Periksa kembali isian operasi dataset.") }
+            },
+        )
     }
 
     val selected = state.selectedColumn?.let { index -> state.dataset?.columns?.firstOrNull { it.index == index } }
@@ -168,6 +191,7 @@ private fun DatasetWorkspace(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onInspect: (Int) -> Unit,
+    onOperations: () -> Unit,
 ) {
     val dataset = state.dataset ?: return
     val horizontal = rememberScrollState()
@@ -178,13 +202,18 @@ private fun DatasetWorkspace(
             Text("${dataset.columns.count { it.n_missing > 0 }} kolom memiliki nilai hilang", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = onUndo, enabled = dataset.can_undo && !state.busy) { Text("Undo") }
-        TextButton(onClick = onRedo, enabled = dataset.can_redo && !state.busy) { Text("Redo") }
-        Spacer(Modifier.weight(1f))
-        Text("Baris ${state.offset + 1}–${(state.offset + (state.rows?.row_count ?: 0)).coerceAtMost(dataset.n_rows)}", style = MaterialTheme.typography.labelMedium)
-        TextButton(onClick = onPrevious, enabled = state.canLoadPrevious && !state.busy) { Text("Sebelumnya") }
-        TextButton(onClick = onNext, enabled = state.canLoadNext && !state.busy) { Text("Berikutnya") }
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            TextButton(onClick = onUndo, enabled = dataset.can_undo && !state.busy) { Text("Undo") }
+            TextButton(onClick = onRedo, enabled = dataset.can_redo && !state.busy) { Text("Redo") }
+            TextButton(onClick = onOperations, enabled = !state.busy) { Text("Transformasi") }
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Baris ${state.offset + 1}–${(state.offset + (state.rows?.row_count ?: 0)).coerceAtMost(dataset.n_rows)}", style = MaterialTheme.typography.labelMedium)
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = onPrevious, enabled = state.canLoadPrevious && !state.busy) { Text("Sebelumnya") }
+            TextButton(onClick = onNext, enabled = state.canLoadNext && !state.busy) { Text("Berikutnya") }
+        }
     }
 
     if (dataset.columns.isNotEmpty()) {
@@ -341,4 +370,92 @@ private fun kotlinx.serialization.json.JsonElement?.toDisplayString(): String = 
     this is kotlinx.serialization.json.JsonPrimitive && isString -> content
     this is kotlinx.serialization.json.JsonPrimitive -> content
     else -> toString()
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun DatasetOperationDialog(
+    dataset: id.statforge.engine.api.DatasetInfo,
+    busy: Boolean,
+    onDismiss: () -> Unit,
+    onSubmit: (DatasetOperationKind, Map<String, String>) -> Unit,
+) {
+    var kind by remember { mutableStateOf(DatasetOperationKind.SET_MEASURE) }
+    var values by remember { mutableStateOf(operationDefaults(kind)) }
+    var menuExpanded by remember { mutableStateOf(false) }
+    var confirmDrop by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Operasi dataset · revisi ${dataset.revision}") },
+        text = {
+            Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box {
+                    OutlinedButton(onClick = { menuExpanded = true }) { Text(kind.label) }
+                    DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                        DatasetOperationKind.entries.forEach { item ->
+                            DropdownMenuItem(
+                                text = { Text(item.label) },
+                                onClick = {
+                                    kind = item
+                                    values = operationDefaults(item)
+                                    menuExpanded = false
+                                },
+                            )
+                        }
+                    }
+                }
+                if (kind.fields.isEmpty()) {
+                    Text("Filter aktif akan dibersihkan tanpa menghapus baris.", style = MaterialTheme.typography.bodyMedium)
+                }
+                kind.fields.forEach { (field, label) ->
+                    OutlinedTextField(
+                        value = values[field].orEmpty(),
+                        onValueChange = { next -> values = values + (field to next) },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(label) },
+                        singleLine = true,
+                    )
+                }
+                Text(
+                    "Ekspresi compute/filter dibangun sebagai AST terbatas; teks tidak dieksekusi sebagai kode. Tiap operasi memakai revision guard.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !busy,
+                onClick = {
+                    if (kind == DatasetOperationKind.DROP_COLUMN) confirmDrop = true else onSubmit(kind, values)
+                },
+            ) { Text(if (kind == DatasetOperationKind.DROP_COLUMN) "Lanjutkan" else "Terapkan") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text("Batal") } },
+    )
+    if (confirmDrop) {
+        AlertDialog(
+            onDismissRequest = { confirmDrop = false },
+            title = { Text("Hapus kolom secara permanen?") },
+            text = { Text("Kolom yang dihapus akan berubah pada dataset aktif. Undo tersedia bila mesin mendukung history.") },
+            confirmButton = {
+                TextButton(onClick = { confirmDrop = false; onSubmit(kind, values) }, enabled = !busy) { Text("Hapus kolom") }
+            },
+            dismissButton = { TextButton(onClick = { confirmDrop = false }) { Text("Kembali") } },
+        )
+    }
+}
+
+private fun operationDefaults(kind: DatasetOperationKind): Map<String, String> = kind.fields.associate { (field, _) ->
+    field to when (field) {
+        "measure" -> "scale"
+        "operator" -> if (kind == DatasetOperationKind.COMPUTE) "add" else "eq"
+        "value" -> if (kind == DatasetOperationKind.COMPUTE) "0" else ""
+        "unmatched" -> "keep"
+        "mode" -> "merge"
+        "direction" -> "asc"
+        "drop_original" -> "false"
+        else -> ""
+    }
 }

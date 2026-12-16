@@ -21,14 +21,17 @@
 | 13 | `FakeEngineGateway` hanya di tes (B.2) | `engine-api/src/test/.../FakeEngineGateway.kt` | `find`/audit source | ⚠️ Ditulis; belum teruji |
 | 14 | Gerbang B.6 (`testDebugUnitTest`, `lintDebug`, `assembleDebug`) | — | **Tidak dijalankan** (tanpa JDK/SDK/Maven) | ❌ Terblokir B-APP-01 → CI PLATFORM |
 | 15 | Enam hukum UX B.4 (DoD-2) | `design-language.md`, A1 screen | Belum ada bukti tes 3-Tap; Guided/Expert, Type Guard fixes, console, undo/autosave belum implementasi | ⚠️ Sebagian desain; bukan DoD |
-| 16 | Data Studio sample/SAF import-export, paging, inspector, Undo/Redo (B.5.1) | `android-app/feature-data-studio/` (shared EngineSession) | Unit test whitelist format & page bounds ditulis, belum dijalankan; compile/UI/perf belum ada | ⚠️ Fitur dasar ditulis; transformasi/edit/autosave/perf belum |
-| 17 | `datasetApply` operation schema | Bridge contract belum membekukan payload | Issue #3 `for:core`; no guessed request JSON | ⛔ Cross-agent blocker B-APP-03 |
-| 18 | Analyze & Console penuh / Output Studio / Canvas (B.5.2–4) | Analyze screen: search, slot mapping, Guided/Expert, option defaults, pre-Run validation; Console absent; Output/Canvas placeholder | UI test & integration belum jalan | ⚠️ Analyze parsial; Console, fixes, typed rendering, Output/Canvas belum selesai |
-| 19 | Completion Audit 2 putaran + laporan akhir (A.3.7–8) | File ini | Putaran 1: 2026-12-16 (diperbarui untuk A2) | ⏳ Putaran 2 setelah A7 |
+| 16 | Data Studio sample/SAF import-export, paging, inspector, Undo/Redo, 13 operation actions (B.5.1) | `feature-data-studio/` + shared EngineSession; `DatasetOperationFactory` & revision guard | Unit tests whitelist/page bounds/factory ditulis; belum dijalankan; runtime CORE tak tersedia | ⚠️ Payload UI dibentuk sesuai kontrak; integration, edit-in-grid, autosave, perf belum |
+| 17 | `datasetApply` operation request/result schema | `contracts/v1/dataset-operation*.schema.json` (PR #4); `engine-api/DatasetOperations.kt` | CI schema tests pass pada main; Kotlin builder tests ditulis, belum dijalankan | ✅ Kontrak tersedia; runtime CORE belum ada |
+| 18 | Undo/Redo & `datasetColumnProfile` response schema | `docs/blockers/app.md` + issue #8 `for:core` | Tidak ada schema/fixture success response yang cukup | ⛔ Respons belum dispesifikasikan; B-APP-04 |
+| 19 | Analyze & Console penuh / Output Studio / Canvas (B.5.2–4) | Analyze screen: search, slot mapping, Guided/Expert, option defaults, pre-Run validation; Console absent; Output/Canvas placeholder | UI test & integration belum jalan | ⚠️ Analyze parsial; Console, fixes, typed rendering, Output/Canvas belum selesai |
+| 20 | Completion Audit 2 putaran + laporan akhir (A.3.7–8) | File ini | Putaran 1: 2026-12-16 (diperbarui untuk kontrak operasional) | ⏳ Putaran 2 setelah A7 |
 
 **Putaran audit 1 (2026-12-16):** seluruh prompt dibaca ulang sebagai auditor
-skeptis. Celah yang ditemukan & diperbaiki pada putaran ini: (a) versi Gradle
+skeptis. Celah yang ditemukan & diperbaiki hingga kini: (a) versi Gradle
 sempat tampak final → ditandai kandidat + ADR; (b) `storytold` sempat
 diasumsikan repo tunggal → dikoreksi (404, org ada); (c) klaim build sempat
-berisiko → ditegaskan BELUM terverifikasi di semua dokumen. Putaran 2 wajib
-diulang setelah A7 sebelum laporan akhir.
+berisiko → ditegaskan BELUM terverifikasi; (d) bentuk `datasetApply` yang
+awalnya belum ada kini ditetapkan di PR #4 dan UI memakai schema itu; (e) profile
+& history response shape tetap terbuka di issue #8. Putaran 2 wajib diulang
+setelah A7 sebelum laporan akhir.

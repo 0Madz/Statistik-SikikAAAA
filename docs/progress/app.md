@@ -67,45 +67,57 @@
   jendela (permintaan kolom eksplisit, `LazyColumn`, kolom horizontal-scroll),
   navigasi halaman sebelumnya/berikutnya, Column Inspector (`datasetColumnProfile`
   dengan missing/unique/stats/sparkline), Undo/Redo memakai state mesin. Unit
-  tests untuk whitelist format & batas halaman ditulis tetapi belum dijalankan.
-- Pembatasan jujur: Compute/Recode/Filter/Measure/transformasi belum disediakan
-  karena `datasetApply` payload belum ada kontraknya; isu CORE #3 dibuka,
-  fallback berjalan dan tidak ada tombol transformasi palsu.
-- Grid masih perlu verifikasi compile/UI/performa pada 100k×30; autosave draf,
-  edit sel, Measure/transformasi dan operasi dataset belum selesai; A2 belum DoD.
-- Keselarasan `main`: `git fetch --all` melihat `origin/main=eb9c9fb` (PLATFORM
-  menambah schemas/ownership guard dan memindahkan Charter ke
-  `docs/CHARTER.md`). Branch APP direbase ke `origin/main`; master prompt APP
-  verbatim tetap juga di `docs/prompts/02-AGEN-2-APP-android-ui.md`.
+  tests untuk whitelist format, batas halaman, request factory (AST/no-code,
+  clear-filter, typed missing values, dummy-list invariants) ditulis tetapi
+  belum dijalankan.
+- PR #4 memasukkan DatasetOperation v1 ke `main` (PR merge commit `392a5eb`):
+  13 operasi, request/response schema, contoh, `expected_revision`, konflik,
+  aturan revision dan atomisitas. `engine-api/DatasetOperations.kt` menyediakan
+  envelope ber-revision; `feature-data-studio/DatasetOperationFactory.kt`
+  membentuk schema-shaped args tanpa mengevaluasi teks user sebagai kode.
+  Dialog Transformasi kini mencakup set_measure, rename, compute AST, recode,
+  filter/clear, value labels, user-missing, edit_cell, sort, drop_column,
+  make_dummies, split, dan weight; result dicek revision/result consistency.
+- Kontrak operasi kini tersedia; batas nyata adalah belum ada runtime CORE
+  (`rust-core/`/`engine-bridge` belum masuk main), jadi operasi tidak bisa
+  diuji terhadap mesin. Undo/Redo dan Column Profile success response juga
+  belum punya schema persis; issue #8 `for:core` dibuka.
+- Grid 100k×30, SAF/performa, UI flows dan autosave draft tetap perlu diuji /
+  dikembangkan; A2 belum DoD.
+- `git fetch --all` terbaru melihat `origin/main=b7d6945` (PLATFORM menambah
+  kontrak operasi + tes; snapshot main kembali belum memuat jalur APP). Branch
+  APP direbase ke main dan perubahan APP dipertahankan; master prompt verbatim
+  tetap di `docs/prompts/02-AGEN-2-APP-android-ui.md`.
 
 ### Belum dikerjakan / menunggu
 - Verifikasi build & tes (B-APP-01): sandbox tidak memiliki JDK/SDK dan Maven
-  diblokir; blocker baru untuk `datasetApply` payload B-APP-03 / issue CORE #3.
+  diblokir. Operasi v1 terdefinisi, tetapi belum ada CORE runtime/bridge untuk
+  integration test (B-APP-02); bentuk success response history/profile di
+  issue CORE #8 (B-APP-04).
 - A3 Analyze & Console masih parsial: pilihan pemetaan variabel dari `slots`,
   Guided/Expert dengan opsi katalog & default per profil, pencarian katalog,
   validasi pre-run dan pencegahan Run sampai Type Guard memberi `ok=true` kini
   ditambahkan di `app/.../StatForgeApp.kt`; session dibuat sekali di root dan
   dipakai bersama Data Studio/Analyze. Belum ada Console, Cancel, aplikasi
   aksi `fix`, renderer output bertipe, atau tes UI/3-Tap.
-- A2/A3 tetap belum lulus DoD karena operasi data menunggu issue #3, build gate
-  Android belum bisa dijalankan, dan tes belum bisa dibuktikan.
+- A2/A3 tetap belum lulus DoD: CORE runtime/bridge belum tersedia, Android
+  build gate tidak bisa dijalankan, dan tes UI/performa belum dibuktikan.
 - A4 Output Studio penuh, A5 Model Canvas, A6 Poles, A7 Pengerasan — lanjut
   berurutan, tanpa menunggu konfirmasi (Charter A.3.1).
 
-## Bukti sesi lanjutan (2026-12-16)
-- `git fetch --all`: `origin/main` maju ke `eb9c9fb` (`platform: add CI guard, contract schemas, and save master prompt (#2)`). File APP lama tidak ada pada snapshot main; branch saat ini direbase dan perubahan APP tetap berada di branch ini.
-- `PYTHONPATH=/tmp/arena-jsonschema python3 scripts/validate_repo.py` → `PASS: Charter byte-equivalent; 8 schemas: Draft 2020-12 metaschema + 9 sample payloads pass; ownership policy parses.`
-- `PYTHONPATH=/tmp/arena-jsonschema python3 scripts/validate_workflows.py` → `PASS: 1 workflow YAML file(s) parse and contain name/on/jobs.`
-- `PYTHONPATH=/tmp/arena-jsonschema python3 -m unittest discover -s qa/guard-tests -v` → 7 tes lulus (ownership/content); cache `__pycache__` buatan tes dibersihkan sesudahnya.
-- `python3 scripts/guard_ownership.py --branch arena/adf82ae0-statistik-sikikaaaa --base origin/main --head HEAD` → 39 path lulus; `guard_content.py` → tidak ada secret / file >10 MB.
-- Parser tata bahasa Tree-sitter Kotlin (dipasang di `/tmp`, bukan repo) → seluruh 17 file Kotlin source/test parse tanpa ERROR pada checkpoint sebelum perubahan sesi terbaru; akan dijalankan ulang sebelum push. Ini **hanya cek sintaks**, bukan compiler Kotlin/Android.
-- `bash -n android-app/gradlew`, TOML version catalog parse, seluruh XML Android parse, `git diff --check` → OK.
-- `./gradlew --version` tetap gagal karena tidak ada Java/JAVA_HOME; Android tests/lint/assemble tidak dijalankan.
+## Bukti sesi lanjutan setelah kontrak operasi (2026-12-16)
+- `git fetch --all`: `origin/main` maju sampai `b7d6945`; PR #4 (`392a5eb`) menambahkan request/response schema operasi dataset, 13 contoh, aturan revision/atomicity, dan tes kontrak. Branch APP direbase ke main dan mempertahankan jalur APP; perubahan sesi terbaru belum di-push pada saat audit ini.
+- `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/tmp/arena-jsonschema python3 scripts/validate_repo.py` → `PASS: Charter byte-equivalent; 10 schemas: Draft 2020-12 metaschema, contract examples, and operation examples pass; ownership policy parses.`
+- `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/tmp/arena-jsonschema python3 scripts/validate_workflows.py` → `PASS: 1 workflow YAML file(s) parse and contain name/on/jobs.`
+- `python3 -m unittest discover -s qa/guard-tests -v` → 10/10 tes lulus; `python3 -m unittest discover -s qa/contract-tests -v` → 9/9 tes lulus (termasuk schema operation/error/conflict).
+- Parser Tree-sitter Kotlin (dipasang di `/tmp`, bukan repo) → seluruh 20 file Kotlin source/test parse tanpa syntax error. Ini **hanya cek tata bahasa**, bukan compiler Kotlin/Android.
+- `tomllib`/XML parse → 17 aliases dan semua manifest/resources valid; `bash -n android-app/gradlew`, `git diff --check` → OK.
+- `./gradlew --version` belum dapat dijalankan: sandbox tidak memiliki Java/JAVA_HOME; tes Android/lint/assemble tetap belum dijalankan.
 
 ## Checkpoint GitHub
-- Commit A1: `f512587` setelah rebase (`app: preserve master prompt and add Android walking skeleton`); commit A2/A3 awal: `681a4a1` (`app: add paged Data Studio and generic analysis mapping`). Keduanya ada di branch aktif.
-- Isu dependency: [#3 — specify dataset operation/profile/history contract](https://github.com/0Madz/Statistik-SikikAAAA/issues/3), berlabel `for:core` (non-blocking untuk paging/import/export).
-- PR #1: https://github.com/0Madz/Statistik-SikikAAAA/pull/1 — OPEN. Workflow `Repository guard` pada head `c724548` selesai sukses (`gh run watch 49780426945 --exit-status`); jalankan tersebut meliputi workflow/schema/ownership/content guards. Tidak di-merge karena gerbang Android B.6 belum bisa dijalankan dan A1/A2 belum memenuhi DoD.
+- Issue #3 (kontrak operasi) ditutup setelah PR #4; issue #8 meminta response schema history/profile `for:core`.
+- PR #1 tetap OPEN; branch direbase lagi pada `origin/main=b7d6945`. Push/recheck guard untuk head hasil rebase + operasi UI akan dilakukan setelah commit sesi ini.
+- Tidak di-merge karena Android B.6 belum dijalankan dan DoD A1/A2 belum terpenuhi.
 
 ## Bukti perintah (ringkas, nyata)
 - `git status` → branch `arena/adf82ae0-statistik-sikikaaaa`, working tree clean (awal sesi).
