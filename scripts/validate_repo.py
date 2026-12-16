@@ -18,8 +18,8 @@ def main() -> int:
         print("FAIL: docs/CHARTER.md differs from Bagian A in the saved master prompt")
         return 1
     schema_files = sorted((ROOT / "contracts/v1").glob("*.schema.json"))
-    if len(schema_files) != 10:
-        print(f"FAIL: expected 10 contract schemas, found {len(schema_files)}")
+    if len(schema_files) != 12:
+        print(f"FAIL: expected 12 contract schemas, found {len(schema_files)}")
         return 1
     parsed_schemas = {}
     for path in schema_files:
@@ -64,6 +64,8 @@ def main() -> int:
             "job-poll": {"state":"running","progress":0,"stage":"starting"},
             "dataset-operation": {"contract":"1.0","op":"set_measure","expected_revision":0,"args":{"column":"x","measure":"scale"}},
             "dataset-operation-result": {"contract":"1.0","op":"set_measure","changed":True,"revision_before":0,"revision_after":1,"affected_rows":None,"affected_columns":["x"],"dataset_info":{"dataset_id":"d1","name":"sample","n_rows":0,"n_cols":0,"revision":1,"can_undo":True,"can_redo":False,"filter_active":False,"weight_col":None,"split_cols":[],"columns":[]},"warnings":[]},
+            "dataset-history-result": {"contract":"1.0","operation":"undo","changed":True,"revision_before":0,"revision_after":1,"dataset_info":{"dataset_id":"d1","name":"sample","n_rows":0,"n_cols":0,"revision":1,"can_undo":False,"can_redo":True,"filter_active":False,"weight_col":None,"split_cols":[],"columns":[]}},
+            "dataset-column-profile": {"dataset_id":"d1","revision":1,"column_index":0,"name":"x","dtype":"f64","measure":"scale","missing_count":0,"n_unique":0,"stats":{"kind":"numeric","min":None,"max":None,"mean":None,"sd":None,"median":None,"q1":None,"q3":None},"sparkline_bins":[]},
         }
         for name, sample in samples.items():
             Draft202012Validator(parsed_schemas[name], registry=registry).validate(sample)
@@ -74,6 +76,12 @@ def main() -> int:
         operation_examples = json.loads((ROOT / "contracts/v1/examples/dataset-operations.json").read_text(encoding="utf-8"))
         for example in operation_examples["examples"]:
             Draft202012Validator(parsed_schemas["dataset-operation"], registry=registry).validate(example["request"])
+        profile_examples = json.loads((ROOT / "contracts/v1/examples/dataset-history-and-profiles.json").read_text(encoding="utf-8"))
+        for example in profile_examples["dataset_history"]:
+            Draft202012Validator(parsed_schemas["dataset-history-result"], registry=registry).validate(example["response"])
+        for example in profile_examples["column_profiles"]:
+            Draft202012Validator(parsed_schemas["dataset-column-profile"], registry=registry).validate(example["response"])
+        Draft202012Validator(parsed_schemas["error"], registry=registry).validate(profile_examples["revision_conflict_error"])
         jsonschema_checks = True
     try:
         ownership = json.loads((ROOT / ".github/ownership.yml").read_text(encoding="utf-8"))
@@ -83,7 +91,7 @@ def main() -> int:
     if set(ownership) != {"agent-core/", "agent-app/", "agent-platform/"}:
         print("FAIL: ownership policy has unexpected agent branch prefixes")
         return 1
-    schema_status = "Draft 2020-12 metaschema, contract examples, and operation examples pass" if jsonschema_checks else "JSON parsed (install jsonschema for metaschema/payload checks)"
+    schema_status = "Draft 2020-12 metaschema, contract, operation, history, profile, and error examples pass" if jsonschema_checks else "JSON parsed (install jsonschema for metaschema/payload checks)"
     print(f"PASS: Charter byte-equivalent; {len(schema_files)} schemas: {schema_status}; ownership policy parses.")
     return 0
 

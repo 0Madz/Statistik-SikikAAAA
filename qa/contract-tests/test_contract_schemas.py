@@ -17,7 +17,7 @@ class ContractSchemaTests(unittest.TestCase):
         Draft202012Validator(SCHEMAS[name], registry=REGISTRY).validate(instance)
 
     def test_all_schemas_are_valid_draft_2020_12(self):
-        self.assertEqual(len(SCHEMAS), 10)
+        self.assertEqual(len(SCHEMAS), 12)
         for schema in SCHEMAS.values():
             Draft202012Validator.check_schema(schema)
 
@@ -74,6 +74,35 @@ class ContractSchemaTests(unittest.TestCase):
         self.validate("result.schema.json", result)
         self.validate("job-poll.schema.json", {"state": "succeeded", "progress": 100,
             "stage": "complete", "result": result})
+
+    def test_history_profile_and_revision_conflict_examples(self):
+        fixtures = json.loads((SCHEMA_DIR / "examples/dataset-history-and-profiles.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(fixtures["dataset_history"]), 3)
+        self.assertEqual(len(fixtures["column_profiles"]), 3)
+        for example in fixtures["dataset_history"]:
+            with self.subTest(history=example["name"]):
+                self.validate("dataset-history-result.schema.json", example["response"])
+        for example in fixtures["column_profiles"]:
+            with self.subTest(profile=example["name"]):
+                self.validate("dataset-column-profile.schema.json", example["response"])
+        numeric = next(x["response"] for x in fixtures["column_profiles"] if x["name"] == "numeric_scale")
+        categorical = next(x["response"] for x in fixtures["column_profiles"] if x["name"] == "categorical_with_labels")
+        self.assertEqual(len(numeric["sparkline_bins"]), 20)
+        self.assertEqual(sum(b["count"] for b in numeric["sparkline_bins"]), 4)
+        self.assertEqual(sum(b["count"] for b in categorical["sparkline_bins"]), 5)
+        self.assertEqual(sum(x["count"] for x in categorical["stats"]["top_categories"]) + categorical["stats"]["other_count"], 5)
+        empty = next(x["response"] for x in fixtures["column_profiles"] if x["name"] == "categorical_all_missing")
+        self.assertIsNone(empty["stats"]["mode"])
+        self.assertEqual(empty["stats"]["top_categories"], [])
+        self.assertEqual(empty["sparkline_bins"], [])
+        self.validate("error.schema.json", fixtures["revision_conflict_error"])
+
+    def test_history_and_profile_responses_allow_future_fields(self):
+        fixtures = json.loads((SCHEMA_DIR / "examples/dataset-history-and-profiles.json").read_text(encoding="utf-8"))
+        history = dict(fixtures["dataset_history"][0]["response"], future_field={"v": 1})
+        profile = dict(fixtures["column_profiles"][1]["response"], future_field={"v": 1})
+        self.validate("dataset-history-result.schema.json", history)
+        self.validate("dataset-column-profile.schema.json", profile)
 
     def test_error_and_request_validation_results(self):
         self.validate("error.schema.json", {"code": "E_METHOD_NOT_IMPLEMENTED", "message_id": "planned",

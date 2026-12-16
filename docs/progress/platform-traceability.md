@@ -17,12 +17,13 @@ Tanggal: 2026-12-16. Audit dilakukan dua putaran terhadap Bagian A dan B pada sa
 | License policy | `deny.toml`, `docs/adr/PLATFORM-0003-rust-license-policy.md`, `qa/guard-tests/test_deny_policy.py` | Allowlist Charter persis; 2 policy tests dan CI PR #9 lulus; `cargo deny check` menunggu dependency graph |
 | Bridge native + load 16 KB | `scripts/verify_elf_alignment.sh` | Skrip tested pada ELF dan APK fixture; integrasi UniFFI/Android belum ada |
 | Oracle R + harness mesin | Belum ada R maupun Rust engine | Terhalang; tidak ada hasil statistik palsu |
-| Skema kontrak | `contracts/v1/*.schema.json`, `scripts/validate_repo.py`, `qa/contract-tests/test_contract_schemas.py` | 10 skema lulus meta-validasi; semua 13 contoh operasi dan 9 tes skema lulus |
+| Skema kontrak | `contracts/v1/*.schema.json`, `scripts/validate_repo.py`, `qa/contract-tests/test_contract_schemas.py` | 12 skema lulus meta-validasi; contoh operation/history/profile/error divalidasi; 11 tes skema |
 | Dataset apply | `contracts/v1/dataset-operation.schema.json`, `dataset-operation-result.schema.json`, `examples/dataset-operations.json`, ADR PLATFORM-0002 | 13 operasi, response/revision contract merged via PR #4; issue #3 ditutup untuk definisi. Runtime CORE tetap belum ada |
+| Undo/redo/profile responses | `dataset-history-result.schema.json`, `dataset-column-profile.schema.json`, `examples/dataset-history-and-profiles.json`, ADR PLATFORM-0004 | Draft additive schema/exemplars untuk amendment #8; runtime CORE belum tersedia |
 | Tes kontrak terhadap output mesin | Belum ada mesin | Terhalang |
 | E2E emulator, perf, audit lisensi APK | Belum ada Android/NDK/APK | Terhalang |
 | Dokumentasi status/CI/rilis | `README.md`, `docs/STATUS.md`, `docs/ci/`, `docs/release/` | Fondasi dibuat; status menyatakan item yang belum tersedia |
-| PR dan merge sesuai prefix agen | Branch sesi `arena/32cd5bad-statistik-sikikaaaa`; PR #2/#4/#5/#6/#7/#9 | Tetap pada branch sesi; semua check `validate` lulus dan PR merge |
+| PR dan merge sesuai prefix agen | Branch sesi `arena/32cd5bad-statistik-sikikaaaa`; PR #2/#4/#5/#6/#7/#9/#10 | Tetap pada branch sesi; semua check `validate` lulus dan PR merge |
 
 ## Putaran 2 — audit skeptis / kesenjangan tersisa
 
@@ -50,7 +51,7 @@ Kesimpulan: fondasi platform dan kontrak `dataset_apply` sudah merged serta dite
 - Nine contract tests validate schema meta-structure, recursive expression constraints, all examples, response references, and malformed operation rejection. They do **not** prove Rust transaction semantics.
 - `split` represents DatasetInfo's split-variable metadata, `weight` selects/clears a numeric positive weight column, and `filter:null` clears the active filter. These choices are recorded in the ADR because Charter names the operations but omits payload details.
 - Runtime validation, column existence/type checks, unique mapping keys, exact `categories`/`new_names` length, expected-revision conflict behavior, and undo/redo atomicity remain CORE integration requirements.
-- The schema amendment is merged; no active agent-labeled issue remains. Product-runtime DoD remains blocked by absent CORE/APP source.
+- Amendment #3 is merged/closed; amendment #8 is the active cross-agent request in this follow-up. Product-runtime DoD remains blocked by absent CORE/APP source.
 
 ## Audit tambahan CI ELF (dua putaran)
 
@@ -75,3 +76,17 @@ Kesimpulan: fondasi platform dan kontrak `dataset_apply` sudah merged serta dite
 
 - Tidak ada Cargo manifest/lockfile, sehingga konfigurasi belum diuji oleh `cargo deny check` dan tidak ada graph dependency untuk diaudit. Tidak mengklaim audit lisensi lulus.
 - Gradle/APK license scanning juga belum dapat dijalankan. Kedua audit integrasi akan diaktifkan saat project dependency nyata muncul.
+
+## Audit tambahan amendment history/profile #8 (dua putaran)
+
+### Putaran 9 — pemetaan permintaan
+
+- `dataset-history-result` mewakili undo **dan** redo, termasuk `changed`, revision sebelum/sesudah, serta snapshot `DatasetInfo` terbaru untuk refresh UI.
+- Column profile examples membedakan numeric dan categorical; schema juga menampung temporal. Nullable statistics, category labels/top counts, empty profiles, and typed sparkline bins dijelaskan di ADR PLATFORM-0004.
+- Contoh `E_REVISION_CONFLICT` menetapkan `expected_revision` dan `current_revision` pada `details`. Semua schema mengizinkan field tambahan dan signature method tidak berubah.
+
+### Putaran 10 — audit skeptis
+
+- 11 contract tests dan `validate_repo.py` memvalidasi schema/examples serta cross-references, tetapi belum memanggil `datasetUndo/Redo` atau `datasetColumnProfile` runtime.
+- Revision behavior hanya terverifikasi secara definisi/schema: CORE masih harus menjamin snapshot konsisten, revision monotonic, sample SD/Type-7 quantile, missing counts, bin edges, dan category tie order.
+- Issue #8 diformalkan sebagai amendment berlabel tiga agen. Sampai PR digabungkan, definisi ini masih draft; runtime tetap blocker karena Rust/Android source tidak tersedia.

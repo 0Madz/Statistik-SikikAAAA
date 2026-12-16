@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://statforge.id/contracts/v1/dataset-history-result.schema.json",
+  "title": "Dataset history result",
+  "type": "object",
+  "required": [
+    "contract",
+    "operation",
+    "changed",
+    "revision_before",
+    "revision_after",
+    "dataset_info"
+  ],
+  "properties": {
+    "contract": {
+      "const": "1.0"
+    },
+    "operation": {
+      "enum": [
+        "undo",
+        "redo"
+      ]
+    },
+    "changed": {
+      "type": "boolean"
+    },
+    "revision_before": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "revision_after": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "dataset_info": {
+      "$ref": "dataset-info.schema.json"
+    }
+  },
+  "additionalProperties": true
+}

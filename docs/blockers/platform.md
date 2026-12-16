@@ -22,4 +22,6 @@ Repositori awal belum memiliki `rust-core/`, `android-app/`, `Cargo.lock`, Gradl
 
 Issue [#3](https://github.com/0Madz/Statistik-SikikAAAA/issues/3) dari APP diformalkan sesuai Charter A.10 dengan label `for:core`, `for:app`, `for:platform`, kemudian dipenuhi dan ditutup melalui PR #4. Schema dan 13 contoh kini ada di `contracts/v1/`; revision/atomicity ditentukan di ADR PLATFORM-0002. Penutupan issue hanya mencakup definisi kontrak. Implementasi dan tes transaksi/revision tetap memerlukan source CORE, yang belum tersedia; tidak ada klaim engine mendukung operasi itu.
 
-Pada pemeriksaan ini tidak ada issue terbuka berlabel agen. Hambatan CORE/APP akan diperiksa ulang saat source tersedia.
+### Amendment response history/profile — aktif
+
+Issue [#8](https://github.com/0Madz/Statistik-SikikAAAA/issues/8) diformalkan sebagai amendment A.10 dengan label ketiga agen. Draft schema/example dan aturan snapshot/history ada di `contracts/v1/` dan ADR PLATFORM-0004; masih menunggu PR/CI. Definisi respons dapat diselesaikan sekarang, tetapi runtime yang menghasilkannya tetap memerlukan CORE.
