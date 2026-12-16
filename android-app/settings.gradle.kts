@@ -15,7 +15,7 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "StatForge"
-include(":app", ":engine-api", ":core-common", ":core-designsystem", ":feature-data-studio", ":feature-output")
+include(":app", ":engine-api", ":core-common", ":core-designsystem", ":feature-data-studio", ":feature-output", ":feature-canvas")
 
 // AGEN-2 owns the public API; the implementation belongs to PLATFORM.
 if (file("engine-bridge/build.gradle.kts").exists()) {

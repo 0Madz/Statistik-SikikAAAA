@@ -158,6 +158,10 @@ private fun WorkspaceIcon(index: Int) {
 
 @Composable
 private fun WorkspaceScreen(index: Int, gateway: EngineGateway?, session: EngineSession?, onRetrySession: () -> Unit, results: List<String>, onResult: (String) -> Unit, onViewResults: () -> Unit, modifier: Modifier = Modifier) {
+    if (index == 2) {
+        id.statforge.canvas.ModelCanvasRoute(modifier)
+        return
+    }
     if (gateway == null) {
         Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text("StatForge", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
@@ -186,7 +190,7 @@ private fun WorkspaceScreen(index: Int, gateway: EngineGateway?, session: Engine
     when (index) {
         0 -> id.statforge.datastudio.DataStudioRoute(gateway, session, modifier)
         1 -> AnalyzeWorkspace(gateway, session, onResult, onViewResults, modifier)
-        2 -> WorkspacePlaceholder("Model Canvas", "Konstruk, jalur, moderasi, dan model SEM akan ditampilkan dari proyek mesin.", modifier)
+        2 -> id.statforge.canvas.ModelCanvasRoute(modifier)
         else -> id.statforge.output.OutputStudioRoute(results = results, session = session, modifier = modifier)
     }
 }

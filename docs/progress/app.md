@@ -112,8 +112,13 @@
   ID dan column keys yang sama serta menunjukkan delta numerik; fallback row
   order perlu ditinjau. Hasil belum persisten, dan tanpa engine/runtime belum
   bisa diuji.
-- A5 Model Canvas, A6 Poles, A7 Pengerasan — tetap belum dikerjakan; lanjut
-  berurutan, tanpa menunggu konfirmasi (Charter A.3.1).
+- A5 Model Canvas kini dimulai: `feature-canvas/ModelCanvasRoute.kt` menyediakan
+  konstruk draggable, Reflective/Formative/Composite, indikator, jalur berarah,
+  zoom, auto-layout, Undo/Redo lokal, auto-save draft private, dan ekspor/impor
+  model JSON melalui SAF. Draft dirender offline dan berbentuk bagian `model`
+  tanpa mengklaim integrasi run; higher-order/moderation, pan/haptic, projectSave/
+  Open, modelImport, hasil model langsung, serta UI/build tests belum ada.
+- A6 Poles dan A7 Pengerasan belum dikerjakan; DoD tetap belum lulus.
 
 ## Bukti sesi lanjutan setelah kontrak operasi (2026-12-16)
 - `git fetch --all`: `origin/main` maju sampai `b7d6945`; PR #4 (`392a5eb`) menambahkan request/response schema operasi dataset, 13 contoh, aturan revision/atomicity, dan tes kontrak. Branch APP direbase ke main (berkas APP tetap dipertahankan) dan commit implementasi operasi `a85dbc6` sudah di-push ke branch sesi.
