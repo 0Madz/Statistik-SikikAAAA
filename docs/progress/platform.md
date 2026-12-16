@@ -1,14 +1,15 @@
 # Progres PLATFORM
 
-## Fase aktif: kontrak operasi dan QA skema merged; monitoring runtime menunggu CORE/APP
+## Fase aktif: kontrak operasi merged; penguatan CI ELF selesai, runtime menunggu CORE/APP
 
 - **Audit awal (2026-12-16):** `git status --short --branch`, `git log -1 --oneline`, `git fetch --all --prune`, `ls -la`. Hasil: branch aktif `arena/32cd5bad-statistik-sikikaaaa`, commit dasar `aea995c Initial commit`, remote `origin/main` setara, hanya `LICENSE` sebelum perubahan; tidak ditemukan Rust/Cargo, R, Android/Gradle, atau actionlint di PATH.
 - **Prompt disimpan:** master prompt lengkap disalin ke `docs/prompts/03-AGEN-3-PLATFORM-ci-qa-rilis.md`; Bagian A disalin verbatim ke `docs/CHARTER.md`.
-- **Publikasi:** PR #2 (fondasi) lulus check `validate` dan di-merge ke `main` (`eb9c9fba`); PR #4 (dataset operation contract) lulus check `validate` dan di-merge ke `main` (`392a5eb`), 2026-12-16.
+- **Publikasi:** PR #2 (fondasi), #4 (dataset operation contract), dan #5 (status pasca-merge) lulus check `validate` dan di-merge ke `main` (`eb9c9fba`, `392a5eb`, `6ec9e1e`), 2026-12-16.
 - **Fondasi:** workflow penjaga, allowlist, pemindai secret/ukuran, pemeriksa Charter/skema, 10 skema kontrak, skrip alignment ELF, dokumen CI dan status telah ditambahkan.
+- **Regression alignment di CI:** `qa/guard-tests/test_elf_alignment.py` mengompilasi ELF 16 KB/4 KB sementara dan memeriksa `.so` dalam APK ZIP fixture; ini menguji verifier secara berulang, bukan APK produksi.
 - **Penguatan QA kontrak:** `qa/contract-tests/test_contract_schemas.py` kini mencakup sembilan tes schema-level, contoh 13 operasi dataset, dan respons operasi lintas-referensi. Tes ini bukan pengganti validasi output mesin nyata.
 - **Amendment dataset operation:** issue APP #3 diformalkan dengan label tiga agen; schema request/response, 13 contoh, revision/transaksi, dan `E_REVISION_CONFLICT` masuk ke `main` melalui PR #4. Issue #3 ditutup sebagai kontrak-definition selesai; CORE runtime tetap belum tersedia.
-- **Tes lokal (2026-12-16):** `PYTHONPATH=/tmp/arena-jsonschema python3 scripts/validate_repo.py` lulus (Charter byte-identik, 10 skema JSON lolos metaschema Draft 2020-12, seluruh contoh kontrak dan 13 contoh operasi lolos); `python3 -m unittest discover -s qa/guard-tests -v` lulus 7 tes dan `python3 -m unittest discover -s qa/contract-tests -v` lulus 9 tes; uji allow/deny guard sesuai harapan; `bash -n scripts/status.sh scripts/verify_elf_alignment.sh` lulus; skrip alignment menerima ELF 16 KB, menolak ELF 4 KB, dan memeriksa `.so` di dalam APK fixture; PyYAML 6.0.5 parse workflow valid.
+- **Tes lokal (2026-12-16):** `PYTHONPATH=/tmp/arena-jsonschema python3 scripts/validate_repo.py` lulus (Charter byte-identik, 10 skema JSON lolos metaschema Draft 2020-12, seluruh contoh kontrak dan 13 contoh operasi lolos); `python3 -m unittest discover -s qa/guard-tests -v` lulus 10 tes guard (termasuk kompilasi fixture C ELF 16 KB/4 KB dan APK fixture) dan `python3 -m unittest discover -s qa/contract-tests -v` lulus 9 tes; uji allow/deny guard sesuai harapan; `bash -n scripts/status.sh scripts/verify_elf_alignment.sh` lulus; PyYAML 6.0.5 parse workflow valid.
 - **Actionlint:** tidak tersedia di PATH. Unduhan rilis v1.7.12 gagal saat HTTPS diarahkan ke `release-assets.githubusercontent.com` (akses host tersebut tidak tersedia di sandbox). Workflow menggunakan parser YAML terpin dan pemeriksaan struktur; actionlint belum diklaim lulus.
 
 ## Yang belum selesai / terhalang
