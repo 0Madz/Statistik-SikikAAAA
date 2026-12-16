@@ -103,9 +103,9 @@
 - `./gradlew --version` tetap gagal karena tidak ada Java/JAVA_HOME; Android tests/lint/assemble tidak dijalankan.
 
 ## Checkpoint GitHub
-- Commit awal A1: `f512587` (`app: preserve master prompt and add Android walking skeleton`), lalu dua checkpoint progress direbase ke `origin/main`; perubahan lanjutan sedang disiapkan pada branch aktif.
+- Commit A1: `f512587` setelah rebase (`app: preserve master prompt and add Android walking skeleton`); commit A2/A3 awal: `681a4a1` (`app: add paged Data Studio and generic analysis mapping`). Keduanya ada di branch aktif.
 - Isu dependency: [#3 — specify dataset operation/profile/history contract](https://github.com/0Madz/Statistik-SikikAAAA/issues/3), berlabel `for:core` (non-blocking untuk paging/import/export).
-- PR #1: https://github.com/0Madz/Statistik-SikikAAAA/pull/1 — OPEN; update terbaru setelah rebase/push masih perlu diverifikasi. Tidak di-merge karena gerbang Android B.6 belum bisa dijalankan dan A1 belum memenuhi DoD.
+- PR #1: https://github.com/0Madz/Statistik-SikikAAAA/pull/1 — OPEN, head `681a4a1`; status checks untuk head terbaru belum muncul saat dicatat (head sebelumnya `a01dfce` memiliki Repository guard success). Tidak di-merge karena gerbang Android B.6 belum bisa dijalankan dan A1/A2 belum memenuhi DoD.
 
 ## Bukti perintah (ringkas, nyata)
 - `git status` → branch `arena/adf82ae0-statistik-sikikaaaa`, working tree clean (awal sesi).
