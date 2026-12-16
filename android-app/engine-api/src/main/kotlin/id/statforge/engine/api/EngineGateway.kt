@@ -49,4 +49,3 @@ object EngineGatewayLoader {
         null
     }
 }
-}

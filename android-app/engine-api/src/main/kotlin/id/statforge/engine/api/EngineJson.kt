@@ -112,7 +112,7 @@ data class DatasetInfo(
 data class DatasetColumn(
     val index: Int,
     val name: String,
-    val label: String = "",
+    val label: String? = null,
     val dtype: String = "str",
     val measure: String = "nominal",
     val value_labels: Map<String, String> = emptyMap(),

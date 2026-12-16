@@ -36,9 +36,28 @@ Sesuai B.7: lanjutkan penuh dengan `FakeEngineGateway` (hanya tes) dan
 layar jujur "mesin belum terpasang" (produksi). Setiap awal siklus:
 `git fetch` dan cek apakah `rust-core/` / `android-app/engine-bridge/`
 sudah masuk `main`; bila ya, rebase dan jalankan integrasi nyata.
-Status 2026-12-16: repo hanya berisi `LICENSE` (commit awal `aea995c`).
+Status setelah `git fetch --all` pada 2026-12-16: `origin/main` berada di
+`eb9c9fb`; berisi Charter, schemas, CI guard, dokumentasi PLATFORM, tetapi
+belum ada `rust-core/` atau `android-app/engine-bridge/`. Branch APP direbase
+ke `origin/main`; lanjutkan dengan fallback.
 
-## B-APP-03 — getartcraft.com tidak dapat diakses (RINGAN)
+## B-APP-03 — Bentuk `datasetApply` tidak ditentukan Charter v1 (DIHARAPKAN / dependensi CORE)
+
+`EngineSession.datasetApply(datasetId, opJson)` terdefinisi sebagai fungsi, dan
+nama operasi (compute/recode/filter/split/weight/set_measure/value labels/
+missing/edit/rename/drop/sort/dummy) tercantum, tetapi skema payload `opJson`
+dan response tidak dibekukan. `datasetUndo/Redo` response/history semantics
+serta bentuk pasti response `datasetColumnProfile` juga belum punya skema.
+APP **tidak mengarang** payload produksi karena dapat diam-diam membuat mutasi
+data yang salah. Sample open, paged grid, serta impor/ekspor SAF tetap
+independen dan dilanjutkan; profile/history UI masih perlu diuji terhadap
+kontrak respons yang nyata.
+
+- Isu tak-memblokir dibuat: [#3 — Specify dataset_apply operation JSON contract](https://github.com/0Madz/Statistik-SikikAAAA/issues/3) (`for:core`).
+- Fallback: fitur transformasi hanya ditampilkan setelah menerima schema nyata;
+  tidak ada tombol mati atau panggilan `datasetApply` dengan JSON tebakan.
+
+## B-APP-04 — getartcraft.com tidak dapat diakses (RINGAN)
 
 Host di luar allowlist sandbox. Dilanjutkan dengan pengetahuan M3 Expressive
 terverifikasi; dicatat jujur di `docs/design/references/getartcraft.md`.

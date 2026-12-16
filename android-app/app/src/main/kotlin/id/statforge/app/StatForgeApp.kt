@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.weight
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -20,7 +22,11 @@ import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Dataset
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.InsertChart
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +40,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -53,14 +60,21 @@ import id.statforge.engine.api.EngineSession
 import id.statforge.engine.api.EngineJson
 import id.statforge.engine.api.JobPoll
 import id.statforge.engine.api.MethodCatalog
+import id.statforge.engine.api.MethodOption
+import id.statforge.engine.api.MethodSlot
 import id.statforge.engine.api.MethodSpec
 import id.statforge.engine.api.RequestBuilder
 import id.statforge.engine.api.SampleDataset
 import id.statforge.engine.api.ValidationResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 private data class Workspace(val title: String, val description: String)
 private val workspaces = listOf(
@@ -73,9 +87,17 @@ private val workspaces = listOf(
 @Composable
 fun StatForgeApp(gateway: EngineGateway?) {
     var selectedWorkspace by remember { mutableIntStateOf(1) }
-    var wide by remember { mutableStateOf(false) }
+    var sessionGeneration by remember { mutableIntStateOf(0) }
+    val sharedSession by produceState<EngineSession?>(initialValue = null, key1 = gateway, key2 = sessionGeneration) {
+        value = gateway?.let { active ->
+            withContext(Dispatchers.IO) { runCatching { active.newSession() }.getOrNull() }
+        }
+    }
+    DisposableEffect(sharedSession) {
+        onDispose { runCatching { sharedSession?.close() } }
+    }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        wide = maxWidth >= 700.dp
+        val wide = maxWidth >= 700.dp
         Scaffold(
             bottomBar = {
                 if (!wide) {
@@ -109,6 +131,8 @@ fun StatForgeApp(gateway: EngineGateway?) {
                     WorkspaceScreen(
                         index = selectedWorkspace,
                         gateway = gateway,
+                        session = sharedSession,
+                        onRetrySession = { sessionGeneration += 1 },
                         modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp),
                     )
                 }
@@ -128,7 +152,7 @@ private fun WorkspaceIcon(index: Int) {
 }
 
 @Composable
-private fun WorkspaceScreen(index: Int, gateway: EngineGateway?, modifier: Modifier = Modifier) {
+private fun WorkspaceScreen(index: Int, gateway: EngineGateway?, session: EngineSession?, onRetrySession: () -> Unit, modifier: Modifier = Modifier) {
     if (gateway == null) {
         Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text("StatForge", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
@@ -145,9 +169,18 @@ private fun WorkspaceScreen(index: Int, gateway: EngineGateway?, modifier: Modif
         return
     }
 
+    if (session == null) {
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            CircularProgressIndicator()
+            Text("Sesi mesin statistik belum tersedia.")
+            Text("Mencoba kembali akan membuka sesi baru untuk seluruh workspace.", style = MaterialTheme.typography.bodySmall)
+            Button(onClick = onRetrySession) { Text("Coba buka sesi lagi") }
+        }
+        return
+    }
     when (index) {
-        0 -> DataWorkspace(gateway, modifier)
-        1 -> AnalyzeWorkspace(gateway, modifier)
+        0 -> id.statforge.datastudio.DataStudioRoute(gateway, session, modifier)
+        1 -> AnalyzeWorkspace(gateway, session, modifier)
         2 -> WorkspacePlaceholder("Model Canvas", "Konstruk, jalur, moderasi, dan model SEM akan ditampilkan dari proyek mesin.", modifier)
         else -> WorkspacePlaceholder("Output Studio", "Tabel, grafik, sitasi, dan ekspor akan ditampilkan dari hasil mesin.", modifier)
     }
@@ -164,65 +197,7 @@ private fun WorkspacePlaceholder(title: String, detail: String, modifier: Modifi
 }
 
 @Composable
-private fun DataWorkspace(gateway: EngineGateway, modifier: Modifier) {
-    val scope = rememberCoroutineScope()
-    var samples by remember { mutableStateOf<List<SampleDataset>>(emptyList()) }
-    var data by remember { mutableStateOf<DatasetInfo?>(null) }
-    var rowsJson by remember { mutableStateOf("") }
-    var notice by remember { mutableStateOf("") }
-    var session by remember(gateway) { mutableStateOf<EngineSession?>(null) }
-    DisposableEffect(session, scope) {
-        onDispose { session?.let { current -> scope.launch(Dispatchers.IO) { runCatching { current.close() } } } }
-    }
-
-    androidx.compose.runtime.LaunchedEffect(gateway) {
-        val loaded = withContext(Dispatchers.IO) {
-            val created = runCatching { gateway.newSession() }.getOrNull()
-            val catalog = runCatching { EngineJson.decode<List<SampleDataset>>(gateway.listSampleDatasets()) }.getOrDefault(emptyList())
-            created to catalog
-        }
-        session = loaded.first
-        samples = loaded.second
-    }
-    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("STATFORGE / DATA STUDIO", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        Text("Data Studio", style = MaterialTheme.typography.headlineMedium)
-        Text("Buka sample dataset bawaan untuk memulai. Data dimuat langsung dari engine.")
-        if (samples.isEmpty()) Text("Katalog sample belum tersedia.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        samples.forEach { sample ->
-            OutlinedButton(
-                onClick = {
-                    scope.launch {
-                        val result = withContext(Dispatchers.IO) {
-                            runCatching { EngineJson.decode<DatasetInfo>(session!!.loadSampleDataset(sample.id)) }
-                        }
-                        result.onSuccess {
-                            data = it
-                            notice = "Dataset dimuat: ${it.name.ifBlank { sample.title_id }}"
-                            rowsJson = runCatching { withContext(Dispatchers.IO) { session!!.datasetRows(it.dataset_id, 0, 30, IntArray(0)) } }.getOrDefault("")
-                        }.onFailure { notice = "Sample belum dapat dibuka. Periksa dukungan mesin untuk format respons." }
-                    }
-                },
-                enabled = session != null,
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(sample.title_id.ifBlank { sample.id }) }
-        }
-        data?.let { info ->
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(info.name, style = MaterialTheme.typography.titleLarge)
-                    Text("${info.n_rows} baris · ${info.n_cols} kolom")
-                    info.columns.take(8).forEach { column -> Text("${column.name} · ${column.dtype} · ${column.measure}") }
-                    if (rowsJson.isNotBlank()) Text("Jendela data (30 baris) diterima dari engine.", color = MaterialTheme.colorScheme.primary)
-                }
-            }
-        }
-        if (notice.isNotBlank()) Text(notice)
-    }
-}
-
-@Composable
-private fun AnalyzeWorkspace(gateway: EngineGateway, modifier: Modifier) {
+private fun AnalyzeWorkspace(gateway: EngineGateway, session: EngineSession, modifier: Modifier) {
     val scope = rememberCoroutineScope()
     var catalog by remember { mutableStateOf<MethodCatalog?>(null) }
     var samples by remember { mutableStateOf<List<SampleDataset>>(emptyList()) }
@@ -234,21 +209,62 @@ private fun AnalyzeWorkspace(gateway: EngineGateway, modifier: Modifier) {
     var notice by remember { mutableStateOf("") }
     var resultJson by remember { mutableStateOf("") }
     var validation by remember { mutableStateOf<ValidationResult?>(null) }
-    var session by remember(gateway) { mutableStateOf<EngineSession?>(null) }
-    DisposableEffect(session, scope) {
-        onDispose { session?.let { current -> scope.launch(Dispatchers.IO) { runCatching { current.close() } } } }
-    }
+    var validationBusy by remember { mutableStateOf(false) }
+    var validationGeneration by remember { mutableIntStateOf(0) }
+    var expertMode by remember { mutableStateOf(false) }
+    var search by remember { mutableStateOf("") }
+    var selectedRoles by remember { mutableStateOf<Map<String, List<String>>>(emptyMap()) }
+    var selectedOptions by remember { mutableStateOf<Map<String, JsonElement>>(emptyMap()) }
+    var activeSlot by remember { mutableStateOf<MethodSlot?>(null) }
 
     androidx.compose.runtime.LaunchedEffect(gateway) {
         val loaded = withContext(Dispatchers.IO) {
-            val created = runCatching { gateway.newSession() }.getOrNull()
             val methods = runCatching { EngineJson.decode<MethodCatalog>(gateway.listMethods()) }.getOrNull()
             val availableSamples = runCatching { EngineJson.decode<List<SampleDataset>>(gateway.listSampleDatasets()) }.getOrDefault(emptyList())
-            Triple(created, methods, availableSamples)
+            methods to availableSamples
         }
-        session = loaded.first
-        catalog = loaded.second
-        samples = loaded.third
+        catalog = loaded.first
+        samples = loaded.second
+    }
+
+    androidx.compose.runtime.LaunchedEffect(selectedMethod?.id, profile) {
+        val method = selectedMethod
+        selectedOptions = method?.options.orEmpty().mapNotNull { option ->
+            val value = option.default_by_profile[profile] ?: option.default
+            value?.let { option.key to it }
+        }.toMap()
+    }
+
+    androidx.compose.runtime.LaunchedEffect(dataset?.dataset_id, selectedMethod?.id, profile, selectedRoles, selectedOptions, session) {
+        val generation = ++validationGeneration
+        val ds = dataset
+        val method = selectedMethod
+        val activeSession = session
+        if (ds == null || method == null || activeSession == null) {
+            validation = null
+            validationBusy = false
+            return@LaunchedEffect
+        }
+        if (method.slots.any { it.required && selectedRoles[it.key].orEmpty().size < maxOf(1, it.min) }) {
+            validation = null
+            validationBusy = false
+            notice = "Lengkapi pemetaan variabel wajib sebelum menjalankan metode."
+            return@LaunchedEffect
+        }
+        val request = RequestBuilder.build(method.id, ds.dataset_id, profile, selectedRoles, JsonObject(selectedOptions), seed = 2026L)
+        validationBusy = true
+        try {
+            validation = withContext(Dispatchers.IO) {
+                EngineJson.decode<ValidationResult>(activeSession.validateRequest(request))
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            validation = null
+            notice = "Validasi prasyarat dari mesin belum dapat diselesaikan."
+        } finally {
+            if (generation == validationGeneration) validationBusy = false
+        }
     }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -256,16 +272,20 @@ private fun AnalyzeWorkspace(gateway: EngineGateway, modifier: Modifier) {
         Text("Pilih metode. Jalankan saat dataset tersedia.", style = MaterialTheme.typography.headlineMedium)
         if (dataset == null) {
             Text("Langkah 1 · muat dataset sample", style = MaterialTheme.typography.titleLarge)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                samples.take(2).forEach { sample ->
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                samples.forEach { sample ->
                     OutlinedButton(
                         onClick = {
                             scope.launch {
-                                val loaded = withContext(Dispatchers.IO) { runCatching { EngineJson.decode<DatasetInfo>(session!!.loadSampleDataset(sample.id)) } }
-                                loaded.onSuccess { dataset = it; notice = "Dataset siap: ${it.name}" }
+                                val loaded = withContext(Dispatchers.IO) { runCatching { EngineJson.decode<DatasetInfo>(session.loadSampleDataset(sample.id)) } }
+                                loaded.onSuccess {
+                                    dataset = it
+                                    selectedRoles = selectedMethod?.let { method -> defaultRoles(method, it) }.orEmpty()
+                                    notice = "Dataset siap: ${it.name}"
+                                }
                                     .onFailure { notice = "Dataset sample tidak dapat dimuat dari mesin." }
                             }
-                        }, enabled = session != null,
+                        },
                     ) { Text(sample.title_id.ifBlank { sample.id }, maxLines = 1) }
                 }
             }
@@ -277,9 +297,23 @@ private fun AnalyzeWorkspace(gateway: EngineGateway, modifier: Modifier) {
                 TextButton(onClick = { profile = item }) { Text(if (profile == item) "• ${item.uppercase()}" else item.uppercase()) }
             }
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Mode:", style = MaterialTheme.typography.labelLarge)
+            TextButton(onClick = { expertMode = false }) { Text(if (!expertMode) "• Guided" else "Guided") }
+            TextButton(onClick = { expertMode = true }) { Text(if (expertMode) "• Expert" else "Expert") }
+        }
         Text("Langkah 2 · pilih prosedur dari katalog", style = MaterialTheme.typography.titleLarge)
-        val methods = catalog?.methods.orEmpty()
-        if (methods.isEmpty()) Text("Katalog metode belum tersedia dari mesin.")
+        OutlinedTextField(
+            value = search,
+            onValueChange = { search = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Cari metode") },
+            singleLine = true,
+        )
+        val methods = catalog?.methods.orEmpty().filter {
+            search.isBlank() || it.id.contains(search, ignoreCase = true) || it.title_id.contains(search, ignoreCase = true) || it.title_en.contains(search, ignoreCase = true) || it.family.contains(search, ignoreCase = true)
+        }
+        if (methods.isEmpty()) Text("Tidak ada metode yang cocok di katalog mesin.")
         LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(methods, key = { it.id }) { method ->
                 val active = method.status == "implemented"
@@ -290,30 +324,53 @@ private fun AnalyzeWorkspace(gateway: EngineGateway, modifier: Modifier) {
                             Text(method.description_id.ifBlank { method.family }, style = MaterialTheme.typography.bodySmall)
                             Text(if (active) "Tersedia" else "Segera hadir", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                         }
-                        TextButton(onClick = { selectedMethod = method }, enabled = active) { Text(if (selectedMethod?.id == method.id) "Dipilih" else "Pilih") }
+                        TextButton(onClick = {
+                            selectedMethod = method
+                            selectedRoles = dataset?.let { defaultRoles(method, it) }.orEmpty()
+                            validation = null
+                        }, enabled = active) { Text(if (selectedMethod?.id == method.id) "Dipilih" else "Pilih") }
                     }
                 }
             }
         }
         selectedMethod?.let { method ->
-            Text("Dipilih: ${method.title_id.ifBlank { method.id }} · ${dataset?.columns?.size ?: 0} variabel dataset")
+            Text("Dipilih: ${method.title_id.ifBlank { method.id }}", style = MaterialTheme.typography.titleLarge)
+            method.slots.forEach { slot ->
+                val chosen = selectedRoles[slot.key].orEmpty()
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(slot.label_id.ifBlank { slot.key }, style = MaterialTheme.typography.labelLarge)
+                        Text(chosen.joinToString().ifBlank { if (slot.required) "Pilih variabel wajib" else "Opsional" }, style = MaterialTheme.typography.bodySmall)
+                    }
+                    TextButton(onClick = { activeSlot = slot }, enabled = dataset != null) { Text("Petakan") }
+                }
+            }
+            if (method.options.isNotEmpty()) {
+                Text("Opsi metode", style = MaterialTheme.typography.titleMedium)
+                method.options.filter { expertMode || !it.advanced }.forEach { option ->
+                    OptionEditor(option = option, profile = profile, value = selectedOptions[option.key], onValueChange = { value ->
+                        selectedOptions = selectedOptions + (option.key to value)
+                    })
+                }
+                if (!expertMode && method.options.any { it.advanced }) {
+                    Text("Opsi lanjutan tersembunyi dalam Guided Mode.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             Button(
-                enabled = !running && dataset != null,
+                enabled = !running && !validationBusy && dataset != null && validation?.ok == true,
                 onClick = {
                     scope.launch {
                         running = true; progress = 0; resultJson = ""; notice = ""
                         try {
                             val ds = dataset!!
-                            val roles = method.slots.associate { slot ->
-                                slot.key to ds.columns.take(maxOf(slot.min, if (slot.required) 1 else 0)).map { it.name }
-                            }
-                            val request = RequestBuilder.build(method.id, ds.dataset_id, profile, roles, seed = 2026L)
-                            val checked = withContext(Dispatchers.IO) { EngineJson.decode<ValidationResult>(session!!.validateRequest(request)) }
+                            val roles = selectedRoles
+                            val request = RequestBuilder.build(method.id, ds.dataset_id, profile, roles, JsonObject(selectedOptions), seed = 2026L)
+                            val checked = withContext(Dispatchers.IO) { EngineJson.decode<ValidationResult>(session.validateRequest(request)) }
                             validation = checked
                             if (!checked.ok) {
                                 notice = checked.issues.firstOrNull { it.severity == "error" }?.message_id ?: "Periksa pemetaan variabel sebelum menjalankan metode."
                             } else {
-                                val job = withContext(Dispatchers.IO) { session!!.runMethod(request) }
+                                val job = withContext(Dispatchers.IO) { session.runMethod(request) }
                                 try {
                                     var poll: JobPoll
                                     do {
@@ -335,13 +392,119 @@ private fun AnalyzeWorkspace(gateway: EngineGateway, modifier: Modifier) {
                         } finally { running = false }
                     }
                 },
-            ) { Text(if (running) "Menghitung… $progress%" else "Jalankan analisis") }
+            ) { Text(when { running -> "Menghitung… $progress%"; validationBusy -> "Memeriksa variabel…"; else -> "Jalankan analisis" }) }
         }
         validation?.issues?.forEach { issue ->
-            Text("${issue.severity.uppercase()}: ${issue.message_id}", color = MaterialTheme.colorScheme.tertiary)
+            Text("${issue.severity.uppercase()}: ${issue.message_id.ifBlank { issue.code }}", color = MaterialTheme.colorScheme.tertiary)
+            issue.fix?.let { fix ->
+                Text("Saran mesin: ${fix.label_id.ifBlank { fix.action_id }} · otomatisasi menunggu kontrak aksi dataset v1.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
         if (running) CircularProgressIndicator(progress = { progress / 100f })
         if (notice.isNotBlank()) Text(notice)
         if (resultJson.isNotBlank()) Card(Modifier.fillMaxWidth()) { Text(resultJson, Modifier.padding(14.dp), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), maxLines = 12) }
     }
+
+    val slot = activeSlot
+    val ds = dataset
+    if (slot != null && ds != null) {
+        AlertDialog(
+            onDismissRequest = { activeSlot = null },
+            title = { Text("Pemetaan ${slot.label_id.ifBlank { slot.key }}") },
+            text = {
+                Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                    ds.columns.filter { column -> slot.accepts.dtypes.isEmpty() || column.dtype in slot.accepts.dtypes }
+                        .filter { column -> slot.accepts.measures.isEmpty() || column.measure in slot.accepts.measures }
+                        .forEach { column ->
+                            val current = selectedRoles[slot.key].orEmpty()
+                            val checked = column.name in current
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(
+                                    checked = checked,
+                                    onCheckedChange = { next ->
+                                        val nextValues = if (!next) current - column.name else if (current.size < slot.max) current + column.name else current
+                                        selectedRoles = selectedRoles + (slot.key to nextValues)
+                                        validation = null
+                                    },
+                                )
+                                Column {
+                                    Text(column.name)
+                                    Text("${column.measure} · ${column.dtype}", style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                }
+            },
+            confirmButton = { TextButton(onClick = { activeSlot = null }) { Text("Selesai") } },
+        )
+    }
 }
+
+@Composable
+private fun OptionEditor(
+    option: MethodOption,
+    profile: String,
+    value: JsonElement?,
+    onValueChange: (JsonElement) -> Unit,
+) {
+    val label = option.label_id.ifBlank { option.key }
+    val initial = value ?: option.default_by_profile[profile] ?: option.default
+    when (option.type) {
+        "bool" -> {
+            val checked = (initial as? JsonPrimitive)?.content?.toBooleanStrictOrNull() ?: false
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(label, Modifier.weight(1f))
+                Switch(checked = checked, onCheckedChange = { onValueChange(JsonPrimitive(it)) })
+            }
+        }
+        "enum" -> {
+            val choices = option.choices
+            val current = initial?.toString()
+            val selected = choices.firstOrNull { it.toString() == current } ?: choices.firstOrNull()
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(label)
+                    Text(selected?.toString()?.removeSurrounding("\"") ?: "Belum dipilih", style = MaterialTheme.typography.bodySmall)
+                }
+                TextButton(onClick = {
+                    if (choices.isNotEmpty()) {
+                        val currentIndex = choices.indexOfFirst { it.toString() == current }
+                        onValueChange(choices[(currentIndex + 1).mod(choices.size)])
+                    }
+                }, enabled = choices.size > 1) { Text("Ubah") }
+            }
+        }
+        else -> {
+            var text by remember(option.key, value, profile) {
+                mutableStateOf((initial as? JsonPrimitive)?.content ?: "")
+            }
+            OutlinedTextField(
+                value = text,
+                onValueChange = { next ->
+                    text = next
+                    parseOptionValue(option.type, next)?.let(onValueChange)
+                },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(label) },
+                singleLine = true,
+            )
+        }
+    }
+}
+
+private fun parseOptionValue(type: String, text: String): JsonElement? = when (type) {
+    "int" -> text.toLongOrNull()?.let(::JsonPrimitive)
+    "float" -> text.toDoubleOrNull()?.takeIf { it.isFinite() }?.let(::JsonPrimitive)
+    "string" -> JsonPrimitive(text)
+    else -> null
+}
+
+private fun defaultRoles(method: MethodSpec, dataset: DatasetInfo): Map<String, List<String>> =
+    method.slots.associate { slot ->
+        val compatible = dataset.columns.filter { column ->
+            (slot.accepts.dtypes.isEmpty() || column.dtype in slot.accepts.dtypes) &&
+                (slot.accepts.measures.isEmpty() || column.measure in slot.accepts.measures)
+        }
+        val count = maxOf(slot.min, if (slot.required) 1 else 0).coerceAtMost(slot.max).coerceAtMost(compatible.size)
+        slot.key to compatible.take(count).map { it.name }
+    }

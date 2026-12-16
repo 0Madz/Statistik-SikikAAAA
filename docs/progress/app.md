@@ -4,7 +4,7 @@
 > **Aturan pelaporan jujur (A.3.6):** "lulus/sukses/teruji" hanya ditulis bila
 > perintahnya benar-benar dijalankan dan keluarannya dilihat.
 
-## Fase aktif: A1 — Walking Skeleton (implementasi awal ditulis; DoD A1 BELUM terpenuhi)
+## Fase aktif: A2 — Data Studio (fitur dasar implementasi ditulis; DoD A2 BELUM terpenuhi; A1 build gate tetap terblokir)
 
 ### Selesai — A0 Audit sandbox & studi desain (2026-12-16)
 - `git fetch --all` ✅ (repo hanya berisi `LICENSE`, commit `aea995c`).
@@ -43,25 +43,69 @@
   diverifikasi dari Maven/Google (B-APP-01); ini gap terbuka, bukan klaim selesai.
 - `app/`: `MainActivity` edge-to-edge + navigasi adaptif 4 workspace
   (NavigationBar HP, NavigationRail layar besar), layar jujur tanpa mesin.
-  Saat engine tersedia: Data Studio memuat sample + metadata/jendela data;
-  Analyze memuat katalog, memilih metode `implemented`, validasi request,
-  menjalankan job/poll, dan menampilkan hasil mentah dari engine. Canvas/Output
-  masih kerangka A1, belum fitur penuh A5/A4. State A1 saat ini memakai
-  Compose `remember`, belum MVI ViewModel/intent/one-shot effects; refaktor MVI
-  dan ViewModel testability harus dilakukan sebelum menyatakan arsitektur siap.
+  Saat engine tersedia: Data Studio kini dipisah ke `feature-data-studio/`;
+  Analyze memuat katalog, pencarian, pemetaan slot generik, Guided/Expert,
+  opsi katalog, validasi pra-Run, menjalankan job/poll, dan menampilkan hasil
+  mentah dari engine. Canvas/Output
+  masih kerangka awal, belum fitur penuh A5/A4. Analyze screen masih
+  menggunakan state Compose `remember`; Data Studio baru memakai `StateFlow`
+  ViewModel, tetapi belum memiliki tes ViewModel/UI dan belum mewakili MVI
+  lengkap dengan intent/one-shot effects.
 - `FakeEngineGateway`/`FakeEngineSession` hanya di `engine-api/src/test`
   (tidak di `src/main`) + tes unit parser/mapper/request-builder/formatter
   ditulis (belum dijalankan — tanpa JDK, lihat B-APP-01).
 
+### A2 — Data Studio (fitur dasar ditulis, belum teruji / belum lengkap)
+- Modul baru `feature-data-studio/` memakai MVI dasar (`DataStudioState` +
+  `DataStudioViewModel` + `StateFlow`); semua panggilan bridge berjalan di
+  `Dispatchers.IO`. Satu `EngineSession` dimiliki root app dan dipinjam oleh
+  Data Studio/Analyze, agar dataset yang dibuka dapat dibagi antar-workspace;
+  root menutup sesi saat app dilepas.
+- Data Studio sekarang memiliki: daftar sample dari katalog mesin, impor SAF
+  dengan streaming berkas ke cache (CSV/TSV/Parquet/SAV/ZSAV/DTA/SFORGE),
+  pemuatan sample, ekspor CSV via SAF, tampilan metadata, grid 200 baris per
+  jendela (permintaan kolom eksplisit, `LazyColumn`, kolom horizontal-scroll),
+  navigasi halaman sebelumnya/berikutnya, Column Inspector (`datasetColumnProfile`
+  dengan missing/unique/stats/sparkline), Undo/Redo memakai state mesin. Unit
+  tests untuk whitelist format & batas halaman ditulis tetapi belum dijalankan.
+- Pembatasan jujur: Compute/Recode/Filter/Measure/transformasi belum disediakan
+  karena `datasetApply` payload belum ada kontraknya; isu CORE #3 dibuka,
+  fallback berjalan dan tidak ada tombol transformasi palsu.
+- Grid masih perlu verifikasi compile/UI/performa pada 100k×30; autosave draf,
+  edit sel, Measure/transformasi dan operasi dataset belum selesai; A2 belum DoD.
+- Keselarasan `main`: `git fetch --all` melihat `origin/main=eb9c9fb` (PLATFORM
+  menambah schemas/ownership guard dan memindahkan Charter ke
+  `docs/CHARTER.md`). Branch APP direbase ke `origin/main`; master prompt APP
+  verbatim tetap juga di `docs/prompts/02-AGEN-2-APP-android-ui.md`.
+
 ### Belum dikerjakan / menunggu
-- Verifikasi build & tes (B-APP-01): menunggu CI PLATFORM / jaringan Maven.
-- A2 Data Studio, A3 Analyze & Console (penuh), A4 Output Studio, A5 Model
-  Canvas, A6 Poles, A7 Pengerasan — berlanjut otomatis di sesi berikutnya
-  tanpa menunggu konfirmasi (Charter A.3.1).
+- Verifikasi build & tes (B-APP-01): sandbox tidak memiliki JDK/SDK dan Maven
+  diblokir; blocker baru untuk `datasetApply` payload B-APP-03 / issue CORE #3.
+- A3 Analyze & Console masih parsial: pilihan pemetaan variabel dari `slots`,
+  Guided/Expert dengan opsi katalog & default per profil, pencarian katalog,
+  validasi pre-run dan pencegahan Run sampai Type Guard memberi `ok=true` kini
+  ditambahkan di `app/.../StatForgeApp.kt`; session dibuat sekali di root dan
+  dipakai bersama Data Studio/Analyze. Belum ada Console, Cancel, aplikasi
+  aksi `fix`, renderer output bertipe, atau tes UI/3-Tap.
+- A2/A3 tetap belum lulus DoD karena operasi data menunggu issue #3, build gate
+  Android belum bisa dijalankan, dan tes belum bisa dibuktikan.
+- A4 Output Studio penuh, A5 Model Canvas, A6 Poles, A7 Pengerasan — lanjut
+  berurutan, tanpa menunggu konfirmasi (Charter A.3.1).
+
+## Bukti sesi lanjutan (2026-12-16)
+- `git fetch --all`: `origin/main` maju ke `eb9c9fb` (`platform: add CI guard, contract schemas, and save master prompt (#2)`). File APP lama tidak ada pada snapshot main; branch saat ini direbase dan perubahan APP tetap berada di branch ini.
+- `PYTHONPATH=/tmp/arena-jsonschema python3 scripts/validate_repo.py` → `PASS: Charter byte-equivalent; 8 schemas: Draft 2020-12 metaschema + 9 sample payloads pass; ownership policy parses.`
+- `PYTHONPATH=/tmp/arena-jsonschema python3 scripts/validate_workflows.py` → `PASS: 1 workflow YAML file(s) parse and contain name/on/jobs.`
+- `PYTHONPATH=/tmp/arena-jsonschema python3 -m unittest discover -s qa/guard-tests -v` → 7 tes lulus (ownership/content); cache `__pycache__` buatan tes dibersihkan sesudahnya.
+- `python3 scripts/guard_ownership.py --branch arena/adf82ae0-statistik-sikikaaaa --base origin/main --head HEAD` → 39 path lulus; `guard_content.py` → tidak ada secret / file >10 MB.
+- Parser tata bahasa Tree-sitter Kotlin (dipasang di `/tmp`, bukan repo) → seluruh 17 file Kotlin source/test parse tanpa ERROR pada checkpoint sebelum perubahan sesi terbaru; akan dijalankan ulang sebelum push. Ini **hanya cek sintaks**, bukan compiler Kotlin/Android.
+- `bash -n android-app/gradlew`, TOML version catalog parse, seluruh XML Android parse, `git diff --check` → OK.
+- `./gradlew --version` tetap gagal karena tidak ada Java/JAVA_HOME; Android tests/lint/assemble tidak dijalankan.
 
 ## Checkpoint GitHub
-- Commit awal: `d49761b` (`app: preserve master prompt and add Android walking skeleton`), sudah di-push ke branch aktif `arena/adf82ae0-statistik-sikikaaaa`.
-- PR #1: https://github.com/0Madz/Statistik-SikikAAAA/pull/1 — OPEN, `mergeStateStatus=CLEAN`, belum ada status checks. Tidak di-merge karena gerbang B.6 belum bisa dijalankan dan A1 belum memenuhi DoD.
+- Commit awal A1: `f512587` (`app: preserve master prompt and add Android walking skeleton`), lalu dua checkpoint progress direbase ke `origin/main`; perubahan lanjutan sedang disiapkan pada branch aktif.
+- Isu dependency: [#3 — specify dataset operation/profile/history contract](https://github.com/0Madz/Statistik-SikikAAAA/issues/3), berlabel `for:core` (non-blocking untuk paging/import/export).
+- PR #1: https://github.com/0Madz/Statistik-SikikAAAA/pull/1 — OPEN; update terbaru setelah rebase/push masih perlu diverifikasi. Tidak di-merge karena gerbang Android B.6 belum bisa dijalankan dan A1 belum memenuhi DoD.
 
 ## Bukti perintah (ringkas, nyata)
 - `git status` → branch `arena/adf82ae0-statistik-sikikaaaa`, working tree clean (awal sesi).

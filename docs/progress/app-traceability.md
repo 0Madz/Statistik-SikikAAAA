@@ -1,7 +1,7 @@
 # Traceability — AGEN-2 `APP` (Completion Audit, Charter A.3.8)
 
 > Matriks: setiap persyaratan master prompt → pewujud → tes/bukti.
-> Status jujur per 2026-12-16 (A0 selesai, A1 kerangka). **Tidak ada klaim
+> Status jujur per 2026-12-16 (A0 selesai, A1 belum lulus build gate, A2 dasar ditulis). **Tidak ada klaim
 > hijau tanpa perintah yang dijalankan.**
 
 | # | Persyaratan (sumber) | Pewujud | Tes / bukti | Status |
@@ -21,8 +21,10 @@
 | 13 | `FakeEngineGateway` hanya di tes (B.2) | `engine-api/src/test/.../FakeEngineGateway.kt` | `find`/audit source | ⚠️ Ditulis; belum teruji |
 | 14 | Gerbang B.6 (`testDebugUnitTest`, `lintDebug`, `assembleDebug`) | — | **Tidak dijalankan** (tanpa JDK/SDK/Maven) | ❌ Terblokir B-APP-01 → CI PLATFORM |
 | 15 | Enam hukum UX B.4 (DoD-2) | `design-language.md`, A1 screen | Belum ada bukti tes 3-Tap; Guided/Expert, Type Guard fixes, console, undo/autosave belum implementasi | ⚠️ Sebagian desain; bukan DoD |
-| 16 | Data Studio A2 / Analyze A3 / Output A4 / Canvas A5 | Data sample preview & Analyze skeleton ada; fitur rinci belum | — | ⏳ Belum dikerjakan; DoD belum terpenuhi |
-| 17 | Completion Audit 2 putaran + laporan akhir (A.3.7–8) | File ini | Putaran 1: 2026-12-16 (di atas) | ⏳ Putaran 2 setelah A7 |
+| 16 | Data Studio sample/SAF import-export, paging, inspector, Undo/Redo (B.5.1) | `android-app/feature-data-studio/` (shared EngineSession) | Unit test whitelist format & page bounds ditulis, belum dijalankan; compile/UI/perf belum ada | ⚠️ Fitur dasar ditulis; transformasi/edit/autosave/perf belum |
+| 17 | `datasetApply` operation schema | Bridge contract belum membekukan payload | Issue #3 `for:core`; no guessed request JSON | ⛔ Cross-agent blocker B-APP-03 |
+| 18 | Analyze & Console penuh / Output Studio / Canvas (B.5.2–4) | Analyze screen: search, slot mapping, Guided/Expert, option defaults, pre-Run validation; Console absent; Output/Canvas placeholder | UI test & integration belum jalan | ⚠️ Analyze parsial; Console, fixes, typed rendering, Output/Canvas belum selesai |
+| 19 | Completion Audit 2 putaran + laporan akhir (A.3.7–8) | File ini | Putaran 1: 2026-12-16 (diperbarui untuk A2) | ⏳ Putaran 2 setelah A7 |
 
 **Putaran audit 1 (2026-12-16):** seluruh prompt dibaca ulang sebagai auditor
 skeptis. Celah yang ditemukan & diperbaiki pada putaran ini: (a) versi Gradle
