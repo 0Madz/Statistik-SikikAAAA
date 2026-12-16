@@ -106,7 +106,7 @@
   berurutan, tanpa menunggu konfirmasi (Charter A.3.1).
 
 ## Bukti sesi lanjutan setelah kontrak operasi (2026-12-16)
-- `git fetch --all`: `origin/main` maju sampai `b7d6945`; PR #4 (`392a5eb`) menambahkan request/response schema operasi dataset, 13 contoh, aturan revision/atomicity, dan tes kontrak. Branch APP direbase ke main dan mempertahankan jalur APP; perubahan sesi terbaru belum di-push pada saat audit ini.
+- `git fetch --all`: `origin/main` maju sampai `b7d6945`; PR #4 (`392a5eb`) menambahkan request/response schema operasi dataset, 13 contoh, aturan revision/atomicity, dan tes kontrak. Branch APP direbase ke main (berkas APP tetap dipertahankan) dan commit implementasi operasi `a85dbc6` sudah di-push ke branch sesi.
 - `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/tmp/arena-jsonschema python3 scripts/validate_repo.py` → `PASS: Charter byte-equivalent; 10 schemas: Draft 2020-12 metaschema, contract examples, and operation examples pass; ownership policy parses.`
 - `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/tmp/arena-jsonschema python3 scripts/validate_workflows.py` → `PASS: 1 workflow YAML file(s) parse and contain name/on/jobs.`
 - `python3 -m unittest discover -s qa/guard-tests -v` → 10/10 tes lulus; `python3 -m unittest discover -s qa/contract-tests -v` → 9/9 tes lulus (termasuk schema operation/error/conflict).
@@ -116,7 +116,7 @@
 
 ## Checkpoint GitHub
 - Issue #3 (kontrak operasi) ditutup setelah PR #4; issue #8 meminta response schema history/profile `for:core`.
-- PR #1 tetap OPEN; branch direbase lagi pada `origin/main=b7d6945`. Push/recheck guard untuk head hasil rebase + operasi UI akan dilakukan setelah commit sesi ini.
+- PR #1 tetap OPEN; branch direbase lagi pada `origin/main=b7d6945` dan head `a85dbc6` sudah dipush. Repository guard pada head ini sukses (`gh run watch 49781490069 --exit-status`); tes Android tetap belum tersedia.
 - Tidak di-merge karena Android B.6 belum dijalankan dan DoD A1/A2 belum terpenuhi.
 
 ## Bukti perintah (ringkas, nyata)
@@ -127,7 +127,7 @@
   `python` `tomllib.load` katalog Gradle → `TOML parse: OK`;
   `ElementTree.parse` manifest + strings → semua `XML parse: OK`.
 - `git diff --check` → tidak mengeluarkan error.
-- `gh issue list --state open` → kosong (tidak ada isu APP untuk ditangani saat audit).
+- `gh issue list --state open` → kosong pada audit awal A0; isu kontrak #3 ditutup setelah PR #4, isu response #8 kini terbuka.
 - `java -version` → `command not found`; `./gradlew --version` → keluar 1,
   `JAVA_HOME is not set and no 'java' command could be found` (bukti B-APP-01).
   Gradle/tes Android belum jalan.
