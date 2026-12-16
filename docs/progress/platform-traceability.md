@@ -12,7 +12,7 @@ Tanggal: 2026-12-16. Audit dilakukan dua putaran terhadap Bagian A dan B pada sa
 | Optimasi CI, trigger, concurrency, cache sesuai stack | `.github/workflows/ci-guard.yml`, `docs/ci/` | Guard ringan siap; tidak ada cache sebab Cargo/Gradle/R belum ada. Stack-specific workflow dan release belum dapat dikerjakan |
 | Validasi YAML dan action version | `scripts/validate_workflows.py`; PyYAML 6.0.5; checkout SHA terverifikasi dengan upstream tag/API | YAML lulus; actionlint tidak terpasang karena unduhan release diarahkan ke host yang diblokir |
 | Kepemilikan jalur | `.github/ownership.yml`, `scripts/guard_ownership.py`, `qa/guard-tests/test_ownership.py` | Tes 4 kasus lulus; PR negatif tidak dilakukan karena branch sesi tetap |
-| Pemeriksa isi/alignment | `scripts/guard_content.py`, `scripts/verify_elf_alignment.sh`, `qa/guard-tests/test_content_guard.py`, `test_elf_alignment.py` | 3 scan tests + 3 ELF tests lulus; 16 KB accepted, 4 KB rejected, APK fixture checked |
+| Pemeriksa isi/alignment | `scripts/guard_content.py`, `scripts/verify_elf_alignment.sh`, `qa/guard-tests/test_content_guard.py`, `test_elf_alignment.py` | 3 scan tests + 3 ELF tests lulus; CI PR #6 pass, 16 KB accepted, 4 KB rejected, APK fixture checked |
 | Pemindai secret/file besar | `scripts/guard_content.py`, `qa/guard-tests/test_content_guard.py` | Tes 3 kasus lulus; pemindai terbatas pada pola kredensial high-confidence |
 | Bridge native + load 16 KB | `scripts/verify_elf_alignment.sh` | Skrip tested pada ELF dan APK fixture; integrasi UniFFI/Android belum ada |
 | Oracle R + harness mesin | Belum ada R maupun Rust engine | Terhalang; tidak ada hasil statistik palsu |
@@ -60,5 +60,5 @@ Kesimpulan: fondasi platform dan kontrak `dataset_apply` sudah merged serta dite
 
 ### Putaran 6 — batas klaim
 
-- Positive/negative verifier cases passed locally; the CI workflow passed on PR #5 before the test addition, so a fresh workflow check is still required for this latest change.
+- Positive/negative verifier cases passed locally and in the `validate` check for PR #6, which runs the guard suite after the test was added.
 - A synthetic C library only checks verifier behavior. It does not prove NDK/UniFFI output or Android package alignment; that remains blocked until a real APK exists.

@@ -8,7 +8,7 @@ Repositori awal belum memiliki `rust-core/`, `android-app/`, `Cargo.lock`, Gradl
 
 1. **Build stack/cache/bridge:** tidak mungkin membangun job Rust/Android atau memilih versi UniFFI/JNA/AGP tanpa sumber build nyata. Tindakan alternatif: inventaris otomatis berbasis path, CI hanya untuk penjaga dan validasi JSON, serta keputusan ADR untuk mengaktifkan integrasi saat upstream hadir.
 2. **Oracle dan harness:** tidak ada mesin yang bisa dibandingkan dan executable R tidak terpasang. Tindakan: jangan mengarang keluaran; tambahkan skema/protokol dahulu, implementasikan fixture/harness ketika CORE mempublikasikan metode implemented.
-3. **APK, alignment, E2E, performa, audit APK:** tidak ada Gradle/NDK/APK/emulator. Tindakan: siapkan spesifikasi dan skrip verifikasi generik, tetapi tidak klaim lulus pada artefak yang belum ada.
+3. **APK nyata, E2E, performa, audit APK:** tidak ada Gradle/NDK/APK/emulator. Verifier alignment kini punya tes regresi ELF/APK fixture di CI, tetapi kelulusan itu bukan bukti alignment `.so` StatForge.
 4. **PR khusus branch agen:** sesi ini menetapkan branch aktif `arena/32cd5bad-statistik-sikikaaaa` dan melarang pindah branch. Karena itu tidak dibuat branch `agent-platform/*`; pekerjaan tetap pada branch sesi.
 
 ### Verifikasi actionlint
