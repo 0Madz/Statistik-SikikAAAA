@@ -40,6 +40,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -126,6 +128,7 @@ fun OutputStudioRoute(
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 compareItems.forEach { ComparisonCard(it) }
             }
+            CompareResultTables(compareItems[0], compareItems[1])
         }
         if (parsed.isEmpty()) {
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
@@ -234,7 +237,82 @@ private fun ComparisonCard(result: JsonObject) {
             Text(result.optionalText("title_id").ifBlank { result["method_id"].asDisplay() }, style = MaterialTheme.typography.titleMedium)
             Text("Profil: ${result["profile"].asDisplay()} · seed ${result["seed"].asDisplay()}", style = MaterialTheme.typography.bodySmall)
             Text("Tabel $tables · grafik $charts · peringatan ${(result["warnings"] as? JsonArray)?.size ?: 0}", style = MaterialTheme.typography.bodySmall)
-            Text("Ringkasan hasil saja; nilai tabel tidak disejajarkan.", style = MaterialTheme.typography.labelSmall)
+            Text("Tabel dengan ID dan key kolom sama dibandingkan di bawah.", style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+@Composable
+private fun CompareResultTables(left: JsonObject, right: JsonObject) {
+    fun tables(result: JsonObject): List<JsonObject> = (result["blocks"] as? JsonArray).orEmpty().mapNotNull { element ->
+        (element as? JsonObject)?.takeIf { it["type"].asDisplay() == "table" }
+    }
+    val leftTables = tables(left)
+    val rightById = tables(right).associateBy { it.optionalText("id") }
+    val matched = leftTables.mapNotNull { table -> rightById[table.optionalText("id")]?.let { table to it } }
+    if (matched.isEmpty()) {
+        Text("Tidak ada tabel dengan ID yang sama untuk disejajarkan.", style = MaterialTheme.typography.bodySmall)
+        return
+    }
+    matched.forEach { (leftTable, rightTable) ->
+        val leftColumns = (leftTable["columns"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+        val rightColumns = (rightTable["columns"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+        val leftIndexByKey = leftColumns.mapIndexed { index, col -> col.optionalText("key") to index }.toMap()
+        val rightIndexByKey = rightColumns.mapIndexed { index, col -> col.optionalText("key") to index }.toMap()
+        val rightColumnByKey = rightColumns.associateBy { it.optionalText("key") }
+        val commonColumns = leftColumns.mapNotNull { column ->
+            val key = column.optionalText("key")
+            rightColumnByKey[key]?.let { Triple(key, column, it) }
+        }
+        val leftRows = (leftTable["rows"] as? JsonArray).orEmpty().mapNotNull { it as? JsonArray }
+        val rightRows = (rightTable["rows"] as? JsonArray).orEmpty().mapNotNull { it as? JsonArray }
+        val rowLabelKey = commonColumns.firstOrNull { it.first in setOf("term", "variable", "name", "parameter", "effect", "key") }?.first
+        val leftLabelIndex = rowLabelKey?.let { leftIndexByKey[it] }
+        val rightLabelIndex = rowLabelKey?.let { rightIndexByKey[it] }
+        val leftLabels = leftLabelIndex?.let { index -> leftRows.map { it.getOrNull(index)?.asDisplay() } }.orEmpty()
+        val rightLabels = rightLabelIndex?.let { index -> rightRows.map { it.getOrNull(index)?.asDisplay() } }.orEmpty()
+        val useKeyedRows = leftLabelIndex != null && rightLabelIndex != null &&
+            leftLabels.size == leftRows.size && rightLabels.size == rightRows.size &&
+            leftLabels.all { it != "—" } && rightLabels.all { it != "—" } &&
+            leftLabels.toSet().size == leftLabels.size && rightLabels.toSet().size == rightLabels.size
+        val pairs: List<Pair<Int, Int>>
+        if (useKeyedRows) {
+            val rightIndexByLabel = rightLabels.mapIndexed { index, label -> label to index }.toMap()
+            pairs = leftLabels.mapIndexedNotNull { index, label -> rightIndexByLabel[label]?.let { index to it } }
+        } else {
+            pairs = (0 until minOf(leftRows.size, rightRows.size)).map { it to it }
+        }
+        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(leftTable.optionalText("title").ifBlank { leftTable.optionalText("id") }, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    if (useKeyedRows) "Baris disejajarkan berdasarkan ‘$rowLabelKey’ unik; kolom dicocokkan menggunakan key kontrak."
+                    else "Kolom dicocokkan menggunakan key kontrak; label baris tidak unik/tersedia, jadi baris dipasangkan menurut urutan.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (commonColumns.isEmpty()) Text("Tidak ada kolom bersama untuk dibandingkan.")
+                else if (pairs.isEmpty()) Text("Tidak ditemukan baris yang dapat dipasangkan.")
+                else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    commonColumns.forEach { (key, leftColumn, _) ->
+                        val leftColumnIndex = leftIndexByKey[key] ?: return@forEach
+                        val rightColumnIndex = rightIndexByKey[key] ?: return@forEach
+                        Column(Modifier.width(210.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(leftColumn.optionalText("label").ifBlank { key }, style = MaterialTheme.typography.labelLarge)
+                            pairs.take(30).forEachIndexed { rowNumber, (leftRowIndex, rightRowIndex) ->
+                                val leftValue = leftRows[leftRowIndex].getOrNull(leftColumnIndex).asDisplay()
+                                val rightValue = rightRows[rightRowIndex].getOrNull(rightColumnIndex).asDisplay()
+                                val delta = if (key == rowLabelKey || leftValue == "—" || rightValue == "—") "" else {
+                                    val a = leftValue.toDoubleOrNull(); val b = rightValue.toDoubleOrNull()
+                                    if (a != null && b != null) " · Δ ${"%.4f".format(Locale.ROOT, b - a)}" else ""
+                                }
+                                Text("${rowNumber + 1}. $leftValue → $rightValue$delta", style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"))
+                            }
+                        }
+                    }
+                }
+                if (pairs.size > 30) Text("Menampilkan 30 dari ${pairs.size} baris yang cocok.", style = MaterialTheme.typography.labelSmall)
+            }
         }
     }
 }
@@ -308,6 +386,8 @@ private fun ModelResultBlock(block: JsonObject) {
 private fun ChartBlock(block: JsonObject, onExportSvg: (JsonObject) -> Unit, onExportPng: (JsonObject) -> Unit) {
     val series = block["series"] as? JsonArray ?: JsonArray(emptyList())
     var tooltipText by remember(block) { mutableStateOf<String?>(null) }
+    var tooltipPoint by remember(block) { mutableStateOf<Offset?>(null) }
+    val crosshairColor = MaterialTheme.colorScheme.primary
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text("${block["title"].asDisplay()} · ${block["chart_kind"].asDisplay()}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
         TextButton(onClick = { onExportSvg(block) }) { Text("SVG") }
@@ -330,6 +410,7 @@ private fun ChartBlock(block: JsonObject, onExportSvg: (JsonObject) -> Unit, onE
             val left = 34.dp.toPx(); val top = 8.dp.toPx(); val right = size.width - 8.dp.toPx(); val bottom = size.height - 24.dp.toPx()
             var closest = Float.MAX_VALUE
             var label: String? = null
+            var closestPoint: Offset? = null
             series.forEachIndexed { seriesIndex, element ->
                 val entry = element as? JsonObject ?: return@forEachIndexed
                 val chartX = coordinates[seriesIndex]
@@ -341,12 +422,19 @@ private fun ChartBlock(block: JsonObject, onExportSvg: (JsonObject) -> Unit, onE
                     val distance = kotlin.math.hypot((px - tap.x).toDouble(), (py - tap.y).toDouble()).toFloat()
                     if (distance < closest) {
                         closest = distance
+                        closestPoint = Offset(px, py)
                         val originalX = (entry["x"] as? JsonArray)?.getOrNull(index).asDisplay()
                         label = "${entry["name"].asDisplay()} · x=$originalX · y=$y"
                     }
                 }
             }
-            tooltipText = if (closest <= 48.dp.toPx()) label else null
+            if (closest <= 48.dp.toPx()) {
+                tooltipText = label
+                tooltipPoint = closestPoint
+            } else {
+                tooltipText = null
+                tooltipPoint = null
+            }
         }
     }) {
         val xBySeries = series.map { element -> element.jsonObject.chartXValues() }
@@ -413,6 +501,12 @@ private fun ChartBlock(block: JsonObject, onExportSvg: (JsonObject) -> Unit, onE
                 val y2 = bottom - ((hi - minY) / spanY * (bottom - top)).toFloat()
                 drawLine(color.copy(alpha = 0.45f), androidx.compose.ui.geometry.Offset(x, y1), androidx.compose.ui.geometry.Offset(x, y2), strokeWidth = 1.dp.toPx())
             }
+        }
+        tooltipPoint?.let { point ->
+            val dash = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))
+            drawLine(Color.Gray.copy(alpha = 0.7f), Offset(point.x, top), Offset(point.x, bottom), strokeWidth = 1.dp.toPx(), pathEffect = dash)
+            drawLine(Color.Gray.copy(alpha = 0.7f), Offset(left, point.y), Offset(right, point.y), strokeWidth = 1.dp.toPx(), pathEffect = dash)
+            drawCircle(crosshairColor, radius = 5.dp.toPx(), center = point)
         }
     }
     tooltipText?.let { tooltip ->
