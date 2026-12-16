@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://statforge.id/contracts/v1/job-poll.schema.json",
+  "title": "Job poll",
+  "type": "object",
+  "required": [
+    "state",
+    "progress",
+    "stage"
+  ],
+  "properties": {
+    "state": {
+      "enum": [
+        "queued",
+        "running",
+        "succeeded",
+        "failed",
+        "cancelled"
+      ]
+    },
+    "progress": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "stage": {
+      "type": "string"
+    },
+    "result": {
+      "$ref": "result.schema.json"
+    },
+    "error": {
+      "$ref": "error.schema.json"
+    }
+  },
+  "additionalProperties": true
+}

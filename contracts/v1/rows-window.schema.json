@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://statforge.id/contracts/v1/rows-window.schema.json",
+  "title": "Rows window",
+  "type": "object",
+  "required": [
+    "dataset_id",
+    "revision",
+    "offset",
+    "row_count",
+    "columns"
+  ],
+  "properties": {
+    "dataset_id": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "row_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "columns": {
+      "type": "array",
+      "items": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "https://statforge.id/contracts/v1/rows-column.schema.json",
+        "title": "Rows column",
+        "type": "object",
+        "required": [
+          "index",
+          "name",
+          "values",
+          "user_missing_flags"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "number",
+                "integer",
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          "user_missing_flags": {
+            "type": "array",
+            "items": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  },
+  "additionalProperties": true
+}

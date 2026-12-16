@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://statforge.id/contracts/v1/validate-result.schema.json",
+  "title": "Validate request result",
+  "type": "object",
+  "required": [
+    "ok",
+    "issues"
+  ],
+  "properties": {
+    "ok": {
+      "type": "boolean"
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "severity",
+          "slot",
+          "column",
+          "code",
+          "message_id",
+          "message_en",
+          "fix"
+        ],
+        "properties": {
+          "severity": {
+            "enum": [
+              "error",
+              "warning",
+              "info"
+            ]
+          },
+          "slot": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "column": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "message_id": {
+            "type": "string"
+          },
+          "message_en": {
+            "type": "string"
+          },
+          "fix": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "action_id",
+                  "label_id",
+                  "label_en",
+                  "payload"
+                ],
+                "properties": {
+                  "action_id": {
+                    "type": "string"
+                  },
+                  "label_id": {
+                    "type": "string"
+                  },
+                  "label_en": {
+                    "type": "string"
+                  },
+                  "payload": {}
+                },
+                "additionalProperties": true
+              }
+            ]
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

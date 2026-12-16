@@ -1,0 +1,47 @@
+name: Repository guard
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # actions/checkout v4.2.2, verified from upstream tag
+        with:
+          fetch-depth: 0
+      - name: Install pinned validators
+        run: python3 -m pip install --disable-pip-version-check PyYAML==6.0.5 jsonschema==4.26.0
+      - name: Validate workflow YAML
+        run: python3 scripts/validate_workflows.py
+      - name: Validate schemas and Charter copy
+        run: python3 scripts/validate_repo.py
+      - name: Test ownership and content guards
+        run: python3 -m unittest discover -s qa/guard-tests -v
+      - name: Check shell syntax
+        run: bash -n scripts/status.sh scripts/verify_elf_alignment.sh
+      - name: Enforce changed-path ownership
+        if: github.event_name == 'pull_request'
+        env:
+          BRANCH_NAME: ${{ github.head_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 scripts/guard_ownership.py --branch "$BRANCH_NAME" --base "$BASE_SHA" --head "$HEAD_SHA"
+      - name: Scan changed files for secrets and size
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: python3 scripts/guard_content.py --base "$BASE_SHA" --head "$HEAD_SHA"

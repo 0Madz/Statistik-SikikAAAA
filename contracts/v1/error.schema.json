@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://statforge.id/contracts/v1/error.schema.json",
+  "title": "Bridge error",
+  "type": "object",
+  "required": [
+    "code",
+    "message_id",
+    "message_en",
+    "suggested_actions",
+    "details",
+    "technical"
+  ],
+  "properties": {
+    "code": {
+      "enum": [
+        "E_INVALID_REQUEST",
+        "E_UNKNOWN_METHOD",
+        "E_METHOD_NOT_IMPLEMENTED",
+        "E_DATASET_NOT_FOUND",
+        "E_FILE_FORMAT_UNSUPPORTED",
+        "E_FILE_IO",
+        "E_TYPE_MISMATCH",
+        "E_ZERO_VARIANCE",
+        "E_SINGULAR_MATRIX",
+        "E_NOT_ENOUGH_OBS",
+        "E_NO_CONVERGENCE",
+        "E_CANCELLED",
+        "E_INTERNAL"
+      ]
+    },
+    "message_id": {
+      "type": "string"
+    },
+    "message_en": {
+      "type": "string"
+    },
+    "suggested_actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "action_id",
+          "label_id",
+          "label_en",
+          "payload"
+        ],
+        "properties": {
+          "action_id": {
+            "type": "string"
+          },
+          "label_id": {
+            "type": "string"
+          },
+          "label_en": {
+            "type": "string"
+          },
+          "payload": {}
+        },
+        "additionalProperties": true
+      }
+    },
+    "details": {
+      "type": "object"
+    },
+    "technical": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": true
+}
