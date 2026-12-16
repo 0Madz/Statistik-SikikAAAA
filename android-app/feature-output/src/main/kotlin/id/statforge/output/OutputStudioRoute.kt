@@ -75,6 +75,7 @@ fun OutputStudioRoute(
     var pendingTable by remember { mutableStateOf("") }
     var pendingFormat by remember { mutableStateOf("csv") }
     var pendingSvg by remember { mutableStateOf("") }
+    var pendingPng by remember { mutableStateOf<JsonObject?>(null) }
     var exportNotice by remember { mutableStateOf<String?>(null) }
     var selectedResults by remember(results) { mutableStateOf(emptySet<Int>()) }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
@@ -100,6 +101,15 @@ fun OutputStudioRoute(
                 .onFailure { exportNotice = "SVG belum dapat disimpan ke lokasi yang dipilih." }
             pendingSvg = ""
         }
+    }
+    val pngLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
+        val chart = pendingPng
+        if (uri != null && chart != null) scope.launch {
+            val saved = runCatching { withContext(Dispatchers.IO) { writeChartPng(context, uri, chart) } }
+            saved.onSuccess { exportNotice = "Grafik diekspor sebagai PNG resolusi tinggi." }
+                .onFailure { exportNotice = "PNG belum dapat disimpan ke lokasi yang dipilih." }
+            pendingPng = null
+        } else pendingPng = null
     }
     val parsed = remember(results) { results.mapNotNull { text -> runCatching { id.statforge.engine.api.EngineJson.codec.parseToJsonElement(text).jsonObject }.getOrNull() } }
 
@@ -145,6 +155,10 @@ fun OutputStudioRoute(
                             pendingSvg = buildChartSvg(chart)
                             svgLauncher.launch("statforge-chart.svg")
                         },
+                        onExportPng = { chart ->
+                            pendingPng = chart
+                            pngLauncher.launch("statforge-chart.png")
+                        },
                     )
                 }
             }
@@ -153,7 +167,7 @@ fun OutputStudioRoute(
 }
 
 @Composable
-private fun ResultCard(result: JsonObject, selectedForComparison: Boolean, onToggleComparison: () -> Unit, onExport: (JsonObject, String) -> Unit, onExportSvg: (JsonObject) -> Unit) {
+private fun ResultCard(result: JsonObject, selectedForComparison: Boolean, onToggleComparison: () -> Unit, onExport: (JsonObject, String) -> Unit, onExportSvg: (JsonObject) -> Unit, onExportPng: (JsonObject) -> Unit) {
     val methodId = result["method_id"].asDisplay()
     val methodTitle = result.optionalText("title_id").ifBlank { methodId }
     val profile = result["profile"].asDisplay()
@@ -182,7 +196,7 @@ private fun ResultCard(result: JsonObject, selectedForComparison: Boolean, onTog
                 val block = element as? JsonObject ?: return@forEach
                 when (block["type"].asDisplay()) {
                     "table" -> TableBlock(block, onExport)
-                    "chart" -> ChartBlock(block, onExportSvg)
+                    "chart" -> ChartBlock(block, onExportSvg, onExportPng)
                     "text" -> TextBlock(block)
                     "model_result" -> ModelResultBlock(block)
                     else -> Unit // Forward-compatible: unknown block types are ignored.
@@ -291,12 +305,13 @@ private fun ModelResultBlock(block: JsonObject) {
 }
 
 @Composable
-private fun ChartBlock(block: JsonObject, onExportSvg: (JsonObject) -> Unit) {
+private fun ChartBlock(block: JsonObject, onExportSvg: (JsonObject) -> Unit, onExportPng: (JsonObject) -> Unit) {
     val series = block["series"] as? JsonArray ?: JsonArray(emptyList())
     var tooltipText by remember(block) { mutableStateOf<String?>(null) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text("${block["title"].asDisplay()} · ${block["chart_kind"].asDisplay()}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        OutlinedButton(onClick = { onExportSvg(block) }) { Text("SVG") }
+        TextButton(onClick = { onExportSvg(block) }) { Text("SVG") }
+        TextButton(onClick = { onExportPng(block) }) { Text("PNG") }
     }
     Text("${block["x_axis"].jsonObject["label"].asDisplay()}  /  ${block["y_axis"].jsonObject["label"].asDisplay()}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Canvas(Modifier.fillMaxWidth().height(230.dp).padding(8.dp).pointerInput(series) {
