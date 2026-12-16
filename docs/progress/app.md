@@ -59,6 +59,10 @@
   Canvas, A6 Poles, A7 Pengerasan — berlanjut otomatis di sesi berikutnya
   tanpa menunggu konfirmasi (Charter A.3.1).
 
+## Checkpoint GitHub
+- Commit awal: `d49761b` (`app: preserve master prompt and add Android walking skeleton`), sudah di-push ke branch aktif `arena/adf82ae0-statistik-sikikaaaa`.
+- PR #1: https://github.com/0Madz/Statistik-SikikAAAA/pull/1 — OPEN, `mergeStateStatus=CLEAN`, belum ada status checks. Tidak di-merge karena gerbang B.6 belum bisa dijalankan dan A1 belum memenuhi DoD.
+
 ## Bukti perintah (ringkas, nyata)
 - `git status` → branch `arena/adf82ae0-statistik-sikikaaaa`, working tree clean (awal sesi).
 - `sha256sum` master prompt → `c8fc1aa174e7b88b905566d5066519a21c1a15c175f336d35e85f47da6aa69a7` (sama persis).
