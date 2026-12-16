@@ -22,7 +22,7 @@ Belum ada progres terdokumentasi untuk area ini.
 
 # Progres PLATFORM
 
-## Fase aktif: status metode siap mengonsumsi katalog nyata; runtime diminta ke CORE (#14)
+## Fase aktif: release gate didokumentasikan; runtime diminta ke CORE (#14)
 
 - **Audit awal (2026-12-16):** `git status --short --branch`, `git log -1 --oneline`, `git fetch --all --prune`, `ls -la`. Hasil: branch aktif `arena/32cd5bad-statistik-sikikaaaa`, commit dasar `aea995c Initial commit`, remote `origin/main` setara, hanya `LICENSE` sebelum perubahan; tidak ditemukan Rust/Cargo, R, Android/Gradle, atau actionlint di PATH.
 - **Prompt disimpan:** master prompt lengkap disalin ke `docs/prompts/03-AGEN-3-PLATFORM-ci-qa-rilis.md`; Bagian A disalin verbatim ke `docs/CHARTER.md`.
@@ -32,6 +32,7 @@ Belum ada progres terdokumentasi untuk area ini.
 - **License policy:** `deny.toml` dan ADR PLATFORM-0003 menetapkan allowlist persis Charter A.9 serta membatasi registry/Git sources. PR #9 lulus CI; pemeriksaan TOML/policy struktural masuk ke guard. `cargo deny check` belum dijalankan karena `rust-core` dan `Cargo.lock` tidak ada.
 - **Penguatan QA kontrak:** `qa/contract-tests/test_contract_schemas.py` kini mencakup 13 tes schema-level untuk catalog, DatasetOperation, response history/profile, invariants revision/snapshot, mapping `dtype`/`measure` ke profile kind, dan error. Tes ini bukan pengganti validasi output mesin nyata.
 - **Status katalog metode:** `scripts/count_methods.py` membaca payload nyata `list_methods()` melalui `STATFORGE_CATALOG_JSON`, menghitung status `implemented`/`planned`, dan menolak katalog malformed/status tak dikenal. `scripts/status.sh` menulis secara atomik agar input invalid tidak merusak status terakhir; tes mencakup count, error handling, dan perlindungan terhadap truncation. Karena belum ada katalog mesin, status reguler tetap jujur menyatakan hitungan unavailable.
+- **Release readiness:** `docs/release/README.md` kini menetapkan gerbang Go/No-Go untuk build produk, audit dependency nyata, alignment APK 16 KB, signature/fingerprint, SHA-256, dan signing fallback. Belum ada workflow rilis atau APK; daftar ini bukan bukti rilis.
 - **Amendment response #8:** issue APP diformalkan menurut A.10; schema undo/redo, column profile (numeric/categorical/temporal), sparkline rules, serta contoh `E_REVISION_CONFLICT` masuk lewat PR #11 (`aa8be7b`), dan status/traceability diperbarui lewat PR #12 (`cfb18c7`). `validate` lulus. Issue #8 ditutup untuk definisi kontrak saja; issue CORE #14 kini meminta runtime/konformansi nyata. Repo masih belum memiliki source CORE.
 - **Penguatan conformance:** PR #15 menambahkan schema column-profile yang menolak pasangan `dtype`/`measure` dengan `stats.kind` atau sparkline bin kind yang salah. PR #16 (`7a85f1e`) menambahkan temporal datetime dengan 20 bin; PR #18 (`12e35ea`) menambah contoh numeric konstan dan categorical 21 nilai (top 20 + other), dengan assertions bahwa top categories sama persis dengan sparkline bins. `validate` lulus. Ini tetap contract tests, bukan runtime tests.
 - **Amendment dataset operation:** issue APP #3 diformalkan dengan label tiga agen; schema request/response, 13 contoh, revision/transaksi, dan `E_REVISION_CONFLICT` masuk ke `main` melalui PR #4. Issue #3 ditutup sebagai kontrak-definition selesai; CORE runtime tetap belum tersedia.

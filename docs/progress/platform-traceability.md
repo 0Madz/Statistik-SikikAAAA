@@ -22,6 +22,7 @@ Tanggal: 2026-12-16. Audit dilakukan dua putaran terhadap Bagian A dan B pada sa
 | Undo/redo/profile responses | `dataset-history-result.schema.json`, `dataset-column-profile.schema.json`, `examples/dataset-history-and-profiles.json`, ADR PLATFORM-0004 | Additive schemas/examples merged via PR #11/#12; schema kind semantics PR #15; temporal example PR #16; issue #8 closed for contract-definition only; issue #14 requests CORE runtime. Mapping schema kind, revision/snapshot, constant numeric bin, and category-overflow examples covered by tests |
 | Tes kontrak terhadap output mesin | Belum ada mesin | Terhalang |
 | E2E emulator, perf, audit lisensi APK | Belum ada Android/NDK/APK | Terhalang |
+| Release Go/No-Go dan signing | `docs/release/README.md`, `scripts/verify_elf_alignment.sh` | Gerbang produksi didokumentasikan; belum ada Gradle project, APK, signing proof, dependency graph, atau release workflow |
 | Dokumentasi status/CI/rilis | `README.md`, `docs/STATUS.md`, `docs/ci/`, `docs/release/`, `scripts/count_methods.py` | Status menyatakan keterbatasan nyata; katalog JSON `list_methods()` opsional dihitung via `STATFORGE_CATALOG_JSON`; parser unit-tested |
 | PR dan merge sesuai prefix agen | Branch sesi `arena/32cd5bad-statistik-sikikaaaa`; PR #2/#4/#5/#6/#7/#9/#10/#11/#12/#13/#15/#16/#17/#18/#19/#20 | Tetap pada branch sesi; seluruh check `validate` lulus dan PR merge |
 
@@ -132,3 +133,15 @@ Kesimpulan: fondasi platform dan kontrak `dataset_apply` sudah merged serta dite
 
 - Smoke test menjalankan status dengan katalog fixture eksternal dan menghasilkan `1 implemented; 2 planned`, lalu menjalankan ulang tanpa input untuk memastikan status kembali ke "katalog belum ada". Tidak ada fixture contoh yang diperlakukan sebagai hasil mesin nyata.
 - Guard suite kini 16 tes; `bash -n scripts/status.sh scripts/verify_elf_alignment.sh` dan `git diff --check` dijalankan. PR #20 lulus `validate` dan merge. Hitungan katalog produksi tetap unavailable sampai CORE memberi payload aktual.
+
+## Audit release readiness (dua putaran)
+
+### Putaran 17 — gerbang distribusi
+
+- `docs/release/README.md` mengubah persyaratan Charter menjadi checklist No-Go/Go untuk source/tag, tests, 16 KB native alignment di APK nyata, audit lisensi Cargo/Gradle, signing verification, fingerprint, hash, dan catatan progres tiga agen.
+- Signing fallback dibedakan tegas: debug-signed artifact bukan bukti signer produksi atau distribusi produksi. Nama secret tidak ditebak dan tidak disimpan.
+
+### Putaran 18 — batas bukti
+
+- Tidak membuat workflow, APK, atau release palsu karena Android project dan signing configuration tidak ada.
+- Tes ELF/APK synthetic yang sudah ada hanya memeriksa verifier; setiap gerbang nyata tetap blocker hingga proyek APP/CORE hadir.
