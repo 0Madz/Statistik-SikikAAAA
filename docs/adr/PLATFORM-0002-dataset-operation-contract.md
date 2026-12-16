@@ -1,6 +1,6 @@
 # PLATFORM-0002: kontrak operasi dataset v1
 
-- **Status:** diajukan untuk integrasi setelah amendment A.10; schema dan contoh sudah disiapkan.
+- **Status:** schema/proposal amendment merged melalui PR #4; implementasi runtime masih tugas CORE.
 - **Tanggal:** 2026-12-16.
 - **Issue:** [#3 — Specify DatasetOperation JSON contract](https://github.com/0Madz/Statistik-SikikAAAA/issues/3), diformalkan sebagai amendment berlabel tiga agen.
 
@@ -35,4 +35,4 @@ Schema turunan di `contracts/v1/dataset-operation.schema.json` menetapkan satu J
 
 ## Konsekuensi
 
-APP dapat membangun editor operasi dan conflict-refresh flow dengan kontrak yang jelas. CORE perlu mengimplementasikan satu transaksi dan menjaga aturan revision. Tidak ada evaluator kode arbitrer. Sebelum dianggap kontrak bersama final, amendment issue harus diterima oleh tim agen; semua artefak ini turunan/additive dan dapat direvisi tanpa mengubah signature UniFFI.
+APP dapat membangun editor operasi dan conflict-refresh flow dengan kontrak yang jelas. CORE perlu mengimplementasikan satu transaksi dan menjaga aturan revision. Tidak ada evaluator kode arbitrer. Definition amendment telah digabungkan; issue #3 ditutup untuk pekerjaan kontrak. Artefak tetap turunan/additive dan tidak mengubah signature UniFFI. CORE masih perlu menerapkan runtime dan tes integrasi sesuai aturan revision di atas.

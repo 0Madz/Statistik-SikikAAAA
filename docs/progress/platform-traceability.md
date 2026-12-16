@@ -16,7 +16,7 @@ Tanggal: 2026-12-16. Audit dilakukan dua putaran terhadap Bagian A dan B pada sa
 | Bridge native + load 16 KB | `scripts/verify_elf_alignment.sh` | Skrip tested pada ELF dan APK fixture; integrasi UniFFI/Android belum ada |
 | Oracle R + harness mesin | Belum ada R maupun Rust engine | Terhalang; tidak ada hasil statistik palsu |
 | Skema kontrak | `contracts/v1/*.schema.json`, `scripts/validate_repo.py`, `qa/contract-tests/test_contract_schemas.py` | 10 skema lulus meta-validasi; semua 13 contoh operasi dan 9 tes skema lulus |
-| Dataset apply | `contracts/v1/dataset-operation.schema.json`, `dataset-operation-result.schema.json`, `examples/dataset-operations.json`, ADR PLATFORM-0002 | Schema dan contoh tersedia; runtime CORE belum mengimplementasikan atau menguji transaksi/revision |
+| Dataset apply | `contracts/v1/dataset-operation.schema.json`, `dataset-operation-result.schema.json`, `examples/dataset-operations.json`, ADR PLATFORM-0002 | 13 operasi, response/revision contract merged via PR #4; issue #3 ditutup untuk definisi. Runtime CORE tetap belum ada |
 | Tes kontrak terhadap output mesin | Belum ada mesin | Terhalang |
 | E2E emulator, perf, audit lisensi APK | Belum ada Android/NDK/APK | Terhalang |
 | Dokumentasi status/CI/rilis | `README.md`, `docs/STATUS.md`, `docs/ci/`, `docs/release/` | Fondasi dibuat; status menyatakan item yang belum tersedia |
@@ -25,11 +25,27 @@ Tanggal: 2026-12-16. Audit dilakukan dua putaran terhadap Bagian A dan B pada sa
 ## Putaran 2 — audit skeptis / kesenjangan tersisa
 
 1. Workflow menguji infrastruktur dasar, bukan `cargo test`, Gradle, R, emulator, atau aplikasi. Jangan menyebutnya CI build produk.
-2. Delapan skema adalah turunannya Charter; output nyata tidak divalidasi karena produsen belum ada. Skema perlu diperluas bila ada field kontrak aditif.
+2. Sepuluh skema adalah turunannya Charter; output nyata tidak divalidasi karena produsen belum ada. Skema perlu diperluas bila ada field kontrak aditif.
 3. Skrip ELF diuji memakai artefak fixture lokal, bukan `libstatforge.so` hasil NDK maupun APK StatForge. Alignment produk masih belum terbukti.
 4. Ownership tests menguji kebijakan langsung; belum ada PR pelanggar nyata karena branch sesi ditetapkan oleh Arena dan kita tidak pindah branch.
 5. Tidak ada `engine-bridge` palsu/stub karena API Kotlin, Gradle, Cargo.lock dan versi UniFFI belum tersedia. Tugas ini tetap blocker eksternal.
-6. `status.sh` menghitung issue melalui `gh` saat autentikasi tersedia; hitungan metode menunggu katalog nyata. Issue APP #3 kini diformalkan sebagai amendment A.10 berlabel CORE/APP/PLATFORM; draft kontrak sudah dibuat, menunggu review lintas-agen melalui PR.
+6. `status.sh` menghitung issue melalui `gh` saat autentikasi tersedia; hitungan metode menunggu katalog nyata. Issue APP #3 diformalkan sebagai amendment A.10, definisi kontraknya merged di PR #4, lalu ditutup. Implementasi runtime belum ada.
 7. Prompt menuntut siklus berkelanjutan hingga DoD CORE/APP tercapai atau terhalang; repo tidak memuat progres mereka. Maka DoD PLATFORM keseluruhan **belum tercapai** dan kerja monitoring berikutnya menunggu sumber engine/app.
 
-Kesimpulan: fondasi platform yang dapat diuji tanpa dependensi produk dan draft kontrak `dataset_apply` dibuat serta dites pada level skema. Tidak ada klaim bahwa CORE telah menerapkan operasi, atau bahwa rilis, bridge, oracle integrasi, emulator, atau DoD menyeluruh selesai.
+Kesimpulan: fondasi platform dan kontrak `dataset_apply` sudah merged serta dites pada level skema. Tidak ada klaim bahwa CORE telah menerapkan operasi, atau bahwa rilis, bridge, oracle integrasi, emulator, atau DoD menyeluruh selesai.
+
+## Audit tambahan setelah issue #3 (dua putaran)
+
+### Putaran 3 — cek permintaan
+
+- Schema covers all 13 operation names in Charter A.7.1, including `split` and `weight` beyond the 11 APP examples.
+- All 13 JSON requests are present; response schema links to DatasetInfo and carries revision-before/after, changed, affected rows/columns, and warnings.
+- Atomic/no-op/conflict/undo/redo semantics and the additive conflict error are in ADR PLATFORM-0002. A.7.6 permits additive error codes; `docs/CHARTER.md` remains byte-identical.
+- Issue #3 labels were created/applied for all three agents, PR #4 passed CI and merged, and the contract-definition issue was closed with runtime explicitly excluded.
+
+### Putaran 4 — audit skeptis
+
+- Nine contract tests validate schema meta-structure, recursive expression constraints, all examples, response references, and malformed operation rejection. They do **not** prove Rust transaction semantics.
+- `split` represents DatasetInfo's split-variable metadata, `weight` selects/clears a numeric positive weight column, and `filter:null` clears the active filter. These choices are recorded in the ADR because Charter names the operations but omits payload details.
+- Runtime validation, column existence/type checks, unique mapping keys, exact `categories`/`new_names` length, expected-revision conflict behavior, and undo/redo atomicity remain CORE integration requirements.
+- The schema amendment is merged; no active agent-labeled issue remains. Product-runtime DoD remains blocked by absent CORE/APP source.
