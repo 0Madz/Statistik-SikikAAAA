@@ -25,6 +25,7 @@ dependencies {
     implementation(project(":core-common"))
     implementation(project(":core-designsystem"))
     implementation(project(":feature-data-studio"))
+    implementation(project(":feature-output"))
     if (rootProject.findProject(":engine-bridge") != null) {
         implementation(project(":engine-bridge"))
     }

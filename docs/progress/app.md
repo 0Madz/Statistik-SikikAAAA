@@ -102,7 +102,15 @@
   aksi `fix`, renderer output bertipe, atau tes UI/3-Tap.
 - A2/A3 tetap belum lulus DoD: CORE runtime/bridge belum tersedia, Android
   build gate tidak bisa dijalankan, dan tes UI/performa belum dibuktikan.
-- A4 Output Studio penuh, A5 Model Canvas, A6 Poles, A7 Pengerasan — lanjut
+- A4 Output Studio kini memiliki modul Compose yang membaca result contract dan
+  merender tabel, chart dasar (line/step/points/bars/CI), model stats, text,
+  references/DOI, collapsible result cards, serta ekspor tabel CSV/HTML/LaTeX
+  via `EngineSession.exportTable`; Analyze menyimpan hasil sesi dan memberi
+  tautan ke Studio. Ini masih implementasi parsial: chart belum interaktif
+  (crosshair/tooltip), belum SVG/PNG; compare masih ringkasan metadata (belum
+  menyelaraskan nilai tabel), hasil belum persisten, dan tanpa engine/runtime
+  belum bisa diuji.
+- A5 Model Canvas, A6 Poles, A7 Pengerasan — tetap belum dikerjakan; lanjut
   berurutan, tanpa menunggu konfirmasi (Charter A.3.1).
 
 ## Bukti sesi lanjutan setelah kontrak operasi (2026-12-16)

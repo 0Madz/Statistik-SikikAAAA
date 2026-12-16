@@ -1,0 +1,368 @@
+package id.statforge.output
+
+import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import id.statforge.engine.api.EngineErrorMapper
+import id.statforge.engine.api.EngineException
+import id.statforge.engine.api.EngineSession
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.jsonObject
+import java.util.Locale
+
+private val seriesColors = listOf(Color(0xFF315D88), Color(0xFF398276), Color(0xFF9B6D32), Color(0xFF765C9C), Color(0xFFB05555))
+
+@Composable
+fun OutputStudioRoute(
+    results: List<String>,
+    session: EngineSession,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var pendingTable by remember { mutableStateOf("") }
+    var pendingFormat by remember { mutableStateOf("csv") }
+    var exportNotice by remember { mutableStateOf<String?>(null) }
+    var selectedResults by remember(results) { mutableStateOf(emptySet<Int>()) }
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri != null && pendingTable.isNotBlank()) scope.launch {
+            val result = runCatching {
+                withContext(Dispatchers.IO) {
+                    val content = session.exportTable(pendingTable, pendingFormat)
+                    writeToSaf(context, uri, content)
+                }
+            }
+            result.onSuccess { exportNotice = "Tabel diekspor sebagai ${pendingFormat.uppercase(Locale.ROOT)}." }
+                .onFailure { failure ->
+                    val errorJson = (failure as? EngineException)?.errorJson.orEmpty()
+                    exportNotice = if (errorJson.isNotBlank()) EngineErrorMapper.map(errorJson, "id-ID").message
+                    else "Ekspor belum dapat diselesaikan. Periksa dukungan format dari mesin."
+                }
+        }
+    }
+    val parsed = remember(results) { results.mapNotNull { text -> runCatching { id.statforge.engine.api.EngineJson.codec.parseToJsonElement(text).jsonObject }.getOrNull() } }
+
+    Column(modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("STATFORGE / OUTPUT STUDIO", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Text("Hasil analisis", style = MaterialTheme.typography.headlineMedium)
+        Text("Tabel, grafik, dan sitasi dirender dari blok hasil yang dikirim mesin statistik.", style = MaterialTheme.typography.bodyMedium)
+        exportNotice?.let { Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(12.dp)) {
+            Text(it, Modifier.fillMaxWidth().padding(12.dp), color = MaterialTheme.colorScheme.onSecondaryContainer)
+        } }
+        val compareItems = selectedResults.sorted().take(2).mapNotNull(parsed::getOrNull)
+        if (compareItems.size == 2) {
+            Text("Bandingkan hasil", style = MaterialTheme.typography.titleLarge)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                compareItems.forEach { ComparisonCard(it) }
+            }
+        }
+        if (parsed.isEmpty()) {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Belum ada hasil", style = MaterialTheme.typography.titleLarge)
+                    Text("Jalankan metode pada Analyze. Hasil akan tersimpan di workspace ini selama aplikasi terbuka.")
+                }
+            }
+        } else {
+            LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                itemsIndexed(parsed) { resultIndex, result ->
+                    ResultCard(result = result, selectedForComparison = resultIndex in selectedResults,
+                        onToggleComparison = {
+                            selectedResults = when {
+                                resultIndex in selectedResults -> selectedResults - resultIndex
+                                selectedResults.size < 2 -> selectedResults + resultIndex
+                                else -> (selectedResults - selectedResults.minOrNull()!!) + resultIndex
+                            }
+                        },
+                        onExport = { table, format ->
+                        pendingTable = table.toString()
+                        pendingFormat = format
+                        val suffix = when (format) { "latex_booktabs" -> "tex"; "html" -> "html"; else -> "csv" }
+                        exportLauncher.launch("statforge-table.$suffix")
+                    })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ResultCard(result: JsonObject, selectedForComparison: Boolean, onToggleComparison: () -> Unit, onExport: (JsonObject, String) -> Unit) {
+    val methodId = result["method_id"].asDisplay()
+    val methodTitle = result.optionalText("title_id").ifBlank { methodId }
+    val profile = result["profile"].asDisplay()
+    val seed = result["seed"].asDisplay()
+    val blocks = result["blocks"] as? JsonArray ?: JsonArray(emptyList())
+    val warnings = result["warnings"] as? JsonArray ?: JsonArray(emptyList())
+    val references = result["references"] as? JsonArray ?: JsonArray(emptyList())
+    var expanded by remember(result) { mutableStateOf(true) }
+
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(methodTitle, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = selectedForComparison, onCheckedChange = { onToggleComparison() })
+                    Text("Bandingkan", style = MaterialTheme.typography.labelSmall)
+                }
+                TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Ciutkan" else "Buka") }
+            }
+            if (expanded) {
+            Text("${profile.uppercase(Locale.ROOT)} · seed $seed · ${result["engine_version"].asDisplay()}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            warnings.forEach { warning ->
+                Text("${warning.jsonObject["message_id"].asDisplay()}", color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodySmall)
+            }
+            blocks.forEach { element ->
+                val block = element as? JsonObject ?: return@forEach
+                when (block["type"].asDisplay()) {
+                    "table" -> TableBlock(block, onExport)
+                    "chart" -> ChartBlock(block)
+                    "text" -> TextBlock(block)
+                    "model_result" -> ModelResultBlock(block)
+                    else -> Unit // Forward-compatible: unknown block types are ignored.
+                }
+            }
+            if (references.isNotEmpty()) {
+                Text("Method & Journal Reference", style = MaterialTheme.typography.titleMedium)
+                val uriHandler = LocalUriHandler.current
+                references.forEach { element ->
+                    val reference = element as? JsonObject ?: return@forEach
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(reference["citation_text"].asDisplay(), style = MaterialTheme.typography.bodySmall)
+                        val doi = reference.optionalText("doi")
+                        val url = reference.optionalText("url")
+                        val link = if (doi.isNotBlank()) "https://doi.org/$doi" else url
+                        if (link.startsWith("https://")) {
+                            OutlinedButton(onClick = { runCatching { uriHandler.openUri(link) } }) { Text(if (doi.isNotBlank()) "DOI: $doi" else "Buka sumber") }
+                        }
+                        Text(reference["why_id"].asDisplay(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ComparisonCard(result: JsonObject) {
+    val blocks = result["blocks"] as? JsonArray ?: JsonArray(emptyList())
+    val tables = blocks.count { (it as? JsonObject)?.get("type").asDisplay() == "table" }
+    val charts = blocks.count { (it as? JsonObject)?.get("type").asDisplay() == "chart" }
+    Card(Modifier.width(220.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(result.optionalText("title_id").ifBlank { result["method_id"].asDisplay() }, style = MaterialTheme.typography.titleMedium)
+            Text("Profil: ${result["profile"].asDisplay()} · seed ${result["seed"].asDisplay()}", style = MaterialTheme.typography.bodySmall)
+            Text("Tabel $tables · grafik $charts · peringatan ${(result["warnings"] as? JsonArray)?.size ?: 0}", style = MaterialTheme.typography.bodySmall)
+            Text("Ringkasan hasil saja; nilai tabel tidak disejajarkan.", style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+@Composable
+private fun TableBlock(table: JsonObject, onExport: (JsonObject, String) -> Unit) {
+    val columns = table["columns"] as? JsonArray ?: JsonArray(emptyList())
+    val rows = table["rows"] as? JsonArray ?: JsonArray(emptyList())
+    val scroll = rememberScrollState()
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(table["title"].asDisplay().ifBlank { table["id"].asDisplay() }, style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.fillMaxWidth().horizontalScroll(scroll)) {
+            columns.forEach { element ->
+                val column = element as? JsonObject ?: JsonObject(emptyMap())
+                ResultCell(column["label"].asDisplay().ifBlank { column["key"].asDisplay() }, header = true)
+            }
+        }
+        LazyColumn(Modifier.fillMaxWidth().height(260.dp)) {
+            items(rows.size) { rowIndex ->
+                val row = rows[rowIndex] as? JsonArray ?: JsonArray(emptyList())
+                Row(Modifier.fillMaxWidth().horizontalScroll(scroll)) {
+                    columns.indices.forEach { columnIndex ->
+                        ResultCell(row.getOrNull(columnIndex).asDisplay(), header = false)
+                    }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { onExport(table, "csv") }) { Text("CSV") }
+            OutlinedButton(onClick = { onExport(table, "html") }) { Text("HTML") }
+            OutlinedButton(onClick = { onExport(table, "latex_booktabs") }) { Text("LaTeX booktabs") }
+        }
+        val notes = table["notes"] as? JsonArray ?: JsonArray(emptyList())
+        notes.forEach { Text(it.asDisplay(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+}
+
+@Composable
+private fun ResultCell(value: String, header: Boolean) {
+    Surface(
+        Modifier.width(132.dp).padding(end = 1.dp, bottom = 1.dp),
+        color = if (header) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Text(value, Modifier.padding(horizontal = 9.dp, vertical = 8.dp), maxLines = 2, overflow = TextOverflow.Ellipsis,
+            style = (if (header) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodySmall).copy(fontFeatureSettings = "tnum"))
+    }
+}
+
+@Composable
+private fun TextBlock(block: JsonObject) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(block["id"].asDisplay(), style = MaterialTheme.typography.titleMedium)
+        Text(block["markdown"].asDisplay(), style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+private fun ModelResultBlock(block: JsonObject) {
+    val nodes = block["node_stats"] as? JsonObject ?: JsonObject(emptyMap())
+    val edges = block["edge_stats"] as? JsonObject ?: JsonObject(emptyMap())
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("Model results", style = MaterialTheme.typography.titleMedium)
+        nodes.forEach { (name, stats) -> Text("$name · ${stats}", style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum")) }
+        edges.forEach { (path, stats) -> Text("$path · ${stats}", style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum")) }
+        Text("Flags: ${block["flags"].asDisplay()}", style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun ChartBlock(block: JsonObject) {
+    val series = block["series"] as? JsonArray ?: JsonArray(emptyList())
+    Text("${block["title"].asDisplay()} · ${block["chart_kind"].asDisplay()}", style = MaterialTheme.typography.titleMedium)
+    Text("${block["x_axis"].jsonObject["label"].asDisplay()}  /  ${block["y_axis"].jsonObject["label"].asDisplay()}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Canvas(Modifier.fillMaxWidth().height(230.dp).padding(8.dp)) {
+        val xBySeries = series.map { element -> element.jsonObject.chartXValues() }
+        val allX = xBySeries.flatten()
+        val allY = series.flatMap { element ->
+            val entry = element.jsonObject
+            entry.numberList("y") + entry.numberList("lo") + entry.numberList("hi")
+        }
+        if (allX.isEmpty() || allY.isEmpty()) return@Canvas
+        val minX = allX.minOrNull() ?: 0.0; val maxX = allX.maxOrNull() ?: 1.0
+        val minY = allY.minOrNull() ?: 0.0; val maxY = allY.maxOrNull() ?: 1.0
+        val spanX = (maxX - minX).takeIf { it != 0.0 } ?: 1.0
+        val spanY = (maxY - minY).takeIf { it != 0.0 } ?: 1.0
+        val left = 34.dp.toPx(); val top = 8.dp.toPx(); val right = size.width - 8.dp.toPx(); val bottom = size.height - 24.dp.toPx()
+        drawLine(Color.Gray, androidx.compose.ui.geometry.Offset(left, bottom), androidx.compose.ui.geometry.Offset(right, bottom), strokeWidth = 1.dp.toPx())
+        drawLine(Color.Gray, androidx.compose.ui.geometry.Offset(left, top), androidx.compose.ui.geometry.Offset(left, bottom), strokeWidth = 1.dp.toPx())
+        series.forEachIndexed { seriesIndex, element ->
+            val entry = element as? JsonObject ?: return@forEachIndexed
+            val xs = xBySeries[seriesIndex]
+            val ys = entry.nullableNumberList("y")
+            val color = seriesColors[seriesIndex % seriesColors.size]
+            val count = minOf(xs.size, ys.size)
+            if (count < 1) return@forEachIndexed
+            val points = (0 until count).mapNotNull { i ->
+                val value = ys[i] ?: return@mapNotNull null
+                val x = left + ((xs[i] - minX) / spanX * (right - left)).toFloat()
+                val y = bottom - ((value - minY) / spanY * (bottom - top)).toFloat()
+                androidx.compose.ui.geometry.Offset(x, y)
+            }
+            val kind = entry["kind"].asDisplay()
+            when (kind) {
+                "points" -> points.forEach { drawCircle(color, radius = 4.dp.toPx(), center = it) }
+                "bars" -> {
+                    val baselineValue = 0.0.coerceIn(minY, maxY)
+                    val baseline = bottom - ((baselineValue - minY) / spanY * (bottom - top)).toFloat()
+                    val barWidth = ((right - left) / (count.coerceAtLeast(1) * 2f)).coerceAtMost(18.dp.toPx())
+                    points.forEach { point ->
+                        drawRect(color.copy(alpha = 0.82f), androidx.compose.ui.geometry.Offset(point.x - barWidth / 2f, minOf(point.y, baseline)), androidx.compose.ui.geometry.Size(barWidth, kotlin.math.abs(baseline - point.y)))
+                    }
+                }
+                "step" -> {
+                    val path = Path()
+                    points.forEachIndexed { i, point ->
+                        if (i == 0) path.moveTo(point.x, point.y) else {
+                            val previous = points[i - 1]
+                            val middle = (previous.x + point.x) / 2f
+                            path.lineTo(middle, previous.y); path.lineTo(middle, point.y); path.lineTo(point.x, point.y)
+                        }
+                    }
+                    drawPath(path, color = color, style = Stroke(width = 2.dp.toPx()))
+                }
+                else -> {
+                    val path = Path()
+                    points.forEachIndexed { i, point -> if (i == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y) }
+                    drawPath(path, color = color, style = Stroke(width = 2.dp.toPx()))
+                    if (kind == "band") points.forEach { drawCircle(color, radius = 2.dp.toPx(), center = it) }
+                }
+            }
+            val low = entry.nullableNumberList("lo"); val high = entry.nullableNumberList("hi")
+            for (i in 0 until minOf(count, low.size, high.size)) {
+                val lo = low[i] ?: continue; val hi = high[i] ?: continue
+                val x = left + ((xs[i] - minX) / spanX * (right - left)).toFloat()
+                val y1 = bottom - ((lo - minY) / spanY * (bottom - top)).toFloat()
+                val y2 = bottom - ((hi - minY) / spanY * (bottom - top)).toFloat()
+                drawLine(color.copy(alpha = 0.45f), androidx.compose.ui.geometry.Offset(x, y1), androidx.compose.ui.geometry.Offset(x, y2), strokeWidth = 1.dp.toPx())
+            }
+        }
+    }
+    series.forEachIndexed { index, element ->
+        Text("● ${element.jsonObject["name"].asDisplay()}", color = seriesColors[index % seriesColors.size], style = MaterialTheme.typography.labelSmall)
+    }
+}
+
+private fun JsonObject.optionalText(key: String): String = this[key].takeUnless { it == null || it is JsonNull }?.asDisplay().orEmpty()
+private fun JsonObject.numberList(key: String): List<Double> = nullableNumberList(key).filterNotNull()
+private fun JsonObject.nullableNumberList(key: String): List<Double?> = (this[key] as? JsonArray).orEmpty().map { (it as? JsonPrimitive)?.doubleOrNull }
+private fun JsonObject.chartXValues(): List<Double> = ((this["x"] as? JsonArray).orEmpty()).mapIndexed { index, value ->
+    (value as? JsonPrimitive)?.doubleOrNull ?: index.toDouble()
+}
+private fun JsonArray?.orEmpty(): JsonArray = this ?: JsonArray(emptyList())
+private fun JsonElement?.asDisplay(): String = when {
+    this == null || this is JsonNull -> "—"
+    this is JsonPrimitive && isString -> content
+    this is JsonPrimitive -> content
+    else -> toString()
+}
+
+private fun writeToSaf(context: Context, uri: Uri, content: String) {
+    val output = context.contentResolver.openOutputStream(uri, "wt") ?: error("Cannot open destination")
+    output.bufferedWriter(Charsets.UTF_8).use { it.write(content) }
+}

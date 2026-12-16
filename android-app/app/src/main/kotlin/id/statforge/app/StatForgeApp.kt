@@ -87,6 +87,7 @@ private val workspaces = listOf(
 @Composable
 fun StatForgeApp(gateway: EngineGateway?) {
     var selectedWorkspace by remember { mutableIntStateOf(1) }
+    var resultHistory by remember { mutableStateOf<List<String>>(emptyList()) }
     var sessionGeneration by remember { mutableIntStateOf(0) }
     val sharedSession by produceState<EngineSession?>(initialValue = null, key1 = gateway, key2 = sessionGeneration) {
         value = gateway?.let { active ->
@@ -133,6 +134,9 @@ fun StatForgeApp(gateway: EngineGateway?) {
                         gateway = gateway,
                         session = sharedSession,
                         onRetrySession = { sessionGeneration += 1 },
+                        results = resultHistory,
+                        onResult = { result -> resultHistory = (listOf(result) + resultHistory).take(20) },
+                        onViewResults = { selectedWorkspace = 3 },
                         modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp),
                     )
                 }
@@ -152,7 +156,7 @@ private fun WorkspaceIcon(index: Int) {
 }
 
 @Composable
-private fun WorkspaceScreen(index: Int, gateway: EngineGateway?, session: EngineSession?, onRetrySession: () -> Unit, modifier: Modifier = Modifier) {
+private fun WorkspaceScreen(index: Int, gateway: EngineGateway?, session: EngineSession?, onRetrySession: () -> Unit, results: List<String>, onResult: (String) -> Unit, onViewResults: () -> Unit, modifier: Modifier = Modifier) {
     if (gateway == null) {
         Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text("StatForge", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
@@ -180,9 +184,9 @@ private fun WorkspaceScreen(index: Int, gateway: EngineGateway?, session: Engine
     }
     when (index) {
         0 -> id.statforge.datastudio.DataStudioRoute(gateway, session, modifier)
-        1 -> AnalyzeWorkspace(gateway, session, modifier)
+        1 -> AnalyzeWorkspace(gateway, session, onResult, onViewResults, modifier)
         2 -> WorkspacePlaceholder("Model Canvas", "Konstruk, jalur, moderasi, dan model SEM akan ditampilkan dari proyek mesin.", modifier)
-        else -> WorkspacePlaceholder("Output Studio", "Tabel, grafik, sitasi, dan ekspor akan ditampilkan dari hasil mesin.", modifier)
+        else -> id.statforge.output.OutputStudioRoute(results = results, session = session, modifier = modifier)
     }
 }
 
@@ -197,7 +201,7 @@ private fun WorkspacePlaceholder(title: String, detail: String, modifier: Modifi
 }
 
 @Composable
-private fun AnalyzeWorkspace(gateway: EngineGateway, session: EngineSession, modifier: Modifier) {
+private fun AnalyzeWorkspace(gateway: EngineGateway, session: EngineSession, onResult: (String) -> Unit, onViewResults: () -> Unit, modifier: Modifier) {
     val scope = rememberCoroutineScope()
     var catalog by remember { mutableStateOf<MethodCatalog?>(null) }
     var samples by remember { mutableStateOf<List<SampleDataset>>(emptyList()) }
@@ -380,6 +384,7 @@ private fun AnalyzeWorkspace(gateway: EngineGateway, session: EngineSession, mod
                                     } while (poll.state == "running" || poll.state == "queued")
                                     if (poll.state == "succeeded") {
                                         resultJson = poll.result?.toString().orEmpty()
+                                        if (resultJson.isNotBlank()) onResult(resultJson)
                                         notice = "Analisis selesai. Hasil berasal dari mesin statistik."
                                     } else if (poll.state == "failed") {
                                         val err = poll.error?.toString().orEmpty()
@@ -402,7 +407,14 @@ private fun AnalyzeWorkspace(gateway: EngineGateway, session: EngineSession, mod
         }
         if (running) CircularProgressIndicator(progress = { progress / 100f })
         if (notice.isNotBlank()) Text(notice)
-        if (resultJson.isNotBlank()) Card(Modifier.fillMaxWidth()) { Text(resultJson, Modifier.padding(14.dp), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), maxLines = 12) }
+        if (resultJson.isNotBlank()) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Hasil diterima dan disimpan di Output Studio.", style = MaterialTheme.typography.bodyMedium)
+                    OutlinedButton(onClick = onViewResults) { Text("Buka Output Studio") }
+                }
+            }
+        }
     }
 
     val slot = activeSlot
