@@ -19,7 +19,7 @@ Tanggal: 2026-12-16. Audit dilakukan dua putaran terhadap Bagian A dan B pada sa
 | Oracle R + harness mesin | Belum ada R maupun Rust engine | Terhalang; tidak ada hasil statistik palsu |
 | Skema kontrak | `contracts/v1/*.schema.json`, `scripts/validate_repo.py`, `qa/contract-tests/test_contract_schemas.py` | 12 skema lulus meta-validasi; contoh operation/history/profile/error divalidasi; 13 tes skema |
 | Dataset apply | `contracts/v1/dataset-operation.schema.json`, `dataset-operation-result.schema.json`, `examples/dataset-operations.json`, ADR PLATFORM-0002 | 13 operasi, response/revision contract merged via PR #4; issue #3 ditutup untuk definisi. Runtime CORE tetap belum ada |
-| Undo/redo/profile responses | `dataset-history-result.schema.json`, `dataset-column-profile.schema.json`, `examples/dataset-history-and-profiles.json`, ADR PLATFORM-0004 | Additive schemas/examples merged via PR #11/#12; schema kind semantics PR #15; temporal example PR #16; issue #8 closed for contract-definition only; issue #14 requests CORE runtime. Mapping schema kind and revision/snapshot examples covered by tests |
+| Undo/redo/profile responses | `dataset-history-result.schema.json`, `dataset-column-profile.schema.json`, `examples/dataset-history-and-profiles.json`, ADR PLATFORM-0004 | Additive schemas/examples merged via PR #11/#12; schema kind semantics PR #15; temporal example PR #16; issue #8 closed for contract-definition only; issue #14 requests CORE runtime. Mapping schema kind, revision/snapshot, constant numeric bin, and category-overflow examples covered by tests |
 | Tes kontrak terhadap output mesin | Belum ada mesin | Terhalang |
 | E2E emulator, perf, audit lisensi APK | Belum ada Android/NDK/APK | Terhalang |
 | Dokumentasi status/CI/rilis | `README.md`, `docs/STATUS.md`, `docs/ci/`, `docs/release/` | Fondasi dibuat; status menyatakan item yang belum tersedia |
@@ -117,4 +117,4 @@ Kesimpulan: fondasi platform dan kontrak `dataset_apply` sudah merged serta dite
 
 - Contoh synthetic ini memvalidasi shape dan invariant serialisasi, bukan menghitung statistik dari dataset nyata. Tie ordering, top-20 selection, dan pemetaan category lain tetap harus diuji di CORE runtime.
 - `other` hanya aggregate count; klien tidak dapat mengambil kembali anggota kategori tersembunyi dari profile response. Ini sesuai kebutuhan histogram ringkas, sementara data lengkap tetap tersedia melalui dataset rows.
-- Perubahan draft ini belum merged; issue #14 masih menjadi permintaan runtime yang terpisah.
+- PR #18 merged setelah `validate` pass; issue #14 tetap menjadi permintaan runtime yang terpisah.
