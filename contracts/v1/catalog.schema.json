@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://statforge.id/contracts/v1/catalog.schema.json",
+  "title": "Method catalog",
+  "type": "object",
+  "required": [
+    "contract",
+    "methods"
+  ],
+  "properties": {
+    "contract": {
+      "const": "1.0"
+    },
+    "methods": {
+      "type": "array",
+      "items": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "https://statforge.id/contracts/v1/method-entry.schema.json",
+        "title": "Method entry",
+        "type": "object",
+        "required": [
+          "id",
+          "tier",
+          "family",
+          "title_id",
+          "title_en",
+          "description_id",
+          "description_en",
+          "status",
+          "profiles_supported",
+          "slots",
+          "options",
+          "references",
+          "supports_canvas"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tier": {
+            "enum": [
+              "general",
+              "econ",
+              "causal",
+              "sem",
+              "script"
+            ]
+          },
+          "family": {
+            "type": "string"
+          },
+          "title_id": {
+            "type": "string"
+          },
+          "title_en": {
+            "type": "string"
+          },
+          "description_id": {
+            "type": "string"
+          },
+          "description_en": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "implemented",
+              "planned"
+            ]
+          },
+          "profiles_supported": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "neutral",
+                "spss",
+                "stata",
+                "eviews",
+                "smartpls"
+              ]
+            }
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "references": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "supports_canvas": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

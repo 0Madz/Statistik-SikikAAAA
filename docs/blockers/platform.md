@@ -1,0 +1,21 @@
+# Hambatan PLATFORM
+
+## Status saat audit 2026-12-16
+
+Repositori awal belum memiliki `rust-core/`, `android-app/`, `Cargo.lock`, Gradle wrapper/properti, R, katalog metode, atau APK. Hanya `LICENSE` yang ada sebelum fondasi platform dibuat.
+
+### Dampak dan upaya aman
+
+1. **Build stack/cache/bridge:** tidak mungkin membangun job Rust/Android atau memilih versi UniFFI/JNA/AGP tanpa sumber build nyata. Tindakan alternatif: inventaris otomatis berbasis path, CI hanya untuk penjaga dan validasi JSON, serta keputusan ADR untuk mengaktifkan integrasi saat upstream hadir.
+2. **Oracle dan harness:** tidak ada mesin yang bisa dibandingkan dan executable R tidak terpasang. Tindakan: jangan mengarang keluaran; tambahkan skema/protokol dahulu, implementasikan fixture/harness ketika CORE mempublikasikan metode implemented.
+3. **APK, alignment, E2E, performa, audit APK:** tidak ada Gradle/NDK/APK/emulator. Tindakan: siapkan spesifikasi dan skrip verifikasi generik, tetapi tidak klaim lulus pada artefak yang belum ada.
+4. **PR khusus branch agen:** sesi ini menetapkan branch aktif `arena/32cd5bad-statistik-sikikaaaa` dan melarang pindah branch. Karena itu tidak dibuat branch `agent-platform/*`; pekerjaan tetap pada branch sesi.
+
+### Verifikasi actionlint
+
+- `command -v actionlint`: binary tidak tersedia.
+- GitHub API `repos/rhysd/actionlint/releases/latest` menyatakan rilis `v1.7.12`; metadata aset berhasil dibaca.
+- Unduhan arsip resmi rilis gagal saat TLS diarahkan ke `release-assets.githubusercontent.com`, host yang tidak tersedia bagi sandbox. Tidak mengulang URL yang sama atau mengklaim actionlint lulus.
+- Fallback yang benar-benar dijalankan: PyYAML 6.0.5 mem-parse workflow lokal; `scripts/validate_workflows.py` juga mengecek struktur workflow. CI mengulang parser ini dengan versi paket yang dipatok.
+
+Hambatan CORE/APP akan diperiksa ulang saat source tersedia. Tidak ada Issue produk yang dibuka: audit tidak menemukan implementasi/kegagalan yang dapat direproduksi dan membuka issue kosong tidak akan memberi pekerjaan yang dapat ditindaklanjuti.

@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://statforge.id/contracts/v1/request.schema.json",
+  "title": "Method request",
+  "type": "object",
+  "required": [
+    "contract",
+    "method_id",
+    "dataset_id",
+    "profile",
+    "roles",
+    "options",
+    "seed"
+  ],
+  "properties": {
+    "contract": {
+      "const": "1.0"
+    },
+    "method_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+\\.[a-z0-9_.]+$"
+    },
+    "dataset_id": {
+      "type": "string"
+    },
+    "profile": {
+      "type": "string",
+      "enum": [
+        "neutral",
+        "spss",
+        "stata",
+        "eviews",
+        "smartpls"
+      ]
+    },
+    "roles": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "options": {
+      "type": "object"
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 18446744073709551615
+    },
+    "model": {
+      "$ref": "#/$defs/model"
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "higherOrder": {
+      "type": "object",
+      "required": [
+        "lower",
+        "approach"
+      ],
+      "properties": {
+        "lower": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "approach": {
+          "enum": [
+            "repeated_indicators",
+            "two_stage"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "construct": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "mode",
+        "indicators"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "reflective",
+            "formative",
+            "composite"
+          ]
+        },
+        "indicators": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "higher_order": {
+          "$ref": "#/$defs/higherOrder"
+        }
+      },
+      "additionalProperties": true
+    },
+    "path": {
+      "type": "object",
+      "required": [
+        "from",
+        "to"
+      ],
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "moderation": {
+      "type": "object",
+      "required": [
+        "moderator",
+        "path_from",
+        "path_to",
+        "approach"
+      ],
+      "properties": {
+        "moderator": {
+          "type": "string"
+        },
+        "path_from": {
+          "type": "string"
+        },
+        "path_to": {
+          "type": "string"
+        },
+        "approach": {
+          "enum": [
+            "two_stage",
+            "product"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "coordinate": {
+      "type": "object",
+      "required": [
+        "x",
+        "y"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": true
+    },
+    "model": {
+      "type": "object",
+      "required": [
+        "constructs",
+        "paths",
+        "moderations",
+        "layout"
+      ],
+      "properties": {
+        "constructs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/construct"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/path"
+          }
+        },
+        "moderations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/moderation"
+          }
+        },
+        "layout": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/coordinate"
+          }
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

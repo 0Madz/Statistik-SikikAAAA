@@ -1,0 +1,39 @@
+{
+  "agent-core/": [
+    "rust-core/**",
+    "docs/literature/**",
+    "docs/adr/CORE-*",
+    "docs/progress/core*",
+    "docs/blockers/core.md",
+    "docs/requests/from-core/**"
+  ],
+  "agent-app/": [
+    "android-app/**",
+    "docs/design/**",
+    "docs/adr/APP-*",
+    "docs/progress/app*",
+    "docs/blockers/app.md",
+    "docs/requests/from-app/**"
+  ],
+  "agent-platform/": [
+    ".github/**",
+    "scripts/**",
+    "deny.toml",
+    "README.md",
+    "LICENSE",
+    "CONTRIBUTING.md",
+    "android-app/engine-bridge/**",
+    "tools/oracle_r/**",
+    "qa/**",
+    "contracts/v1/**",
+    "docs/CHARTER.md",
+    "docs/STATUS.md",
+    "docs/ci/**",
+    "docs/release/**",
+    "docs/adr/PLATFORM-*",
+    "docs/progress/platform*",
+    "docs/blockers/platform.md",
+    "docs/requests/from-platform/**",
+    "docs/prompts/03-AGEN-3-PLATFORM-ci-qa-rilis.md"
+  ]
+}
