@@ -18,8 +18,8 @@ Repositori awal belum memiliki `rust-core/`, `android-app/`, `Cargo.lock`, Gradl
 - Unduhan arsip resmi rilis gagal saat TLS diarahkan ke `release-assets.githubusercontent.com`, host yang tidak tersedia bagi sandbox. Tidak mengulang URL yang sama atau mengklaim actionlint lulus.
 - Fallback yang benar-benar dijalankan: PyYAML 6.0.5 mem-parse workflow lokal; `scripts/validate_workflows.py` juga mengecek struktur workflow. CI mengulang parser ini dengan versi paket yang dipatok.
 
-### Amendment yang sedang ditindaklanjuti
+### Amendment `dataset_apply` — kontrak selesai, runtime terhalang
 
-Issue [#3](https://github.com/0Madz/Statistik-SikikAAAA/issues/3) dari APP meminta bentuk `dataset_apply`. Karena ini menambah detail kontrak, issue diformalkan sesuai Charter A.10 dengan judul `[AMEND]` dan label `for:core`, `for:app`, `for:platform`. Draft schema/contoh serta revision semantics telah dibuat di wilayah PLATFORM. Implementasi transaksi/revision tetap tugas CORE; tidak ada klaim bahwa engine sudah mendukungnya.
+Issue [#3](https://github.com/0Madz/Statistik-SikikAAAA/issues/3) dari APP diformalkan sesuai Charter A.10 dengan label `for:core`, `for:app`, `for:platform`, kemudian dipenuhi dan ditutup melalui PR #4. Schema dan 13 contoh kini ada di `contracts/v1/`; revision/atomicity ditentukan di ADR PLATFORM-0002. Penutupan issue hanya mencakup definisi kontrak. Implementasi dan tes transaksi/revision tetap memerlukan source CORE, yang belum tersedia; tidak ada klaim engine mendukung operasi itu.
 
-Hambatan CORE/APP lain diperiksa ulang saat source tersedia. Issue #3 ini adalah satu-satunya item lintas-agen aktif yang ditemukan pada siklus ini.
+Pada pemeriksaan ini tidak ada issue terbuka berlabel agen. Hambatan CORE/APP akan diperiksa ulang saat source tersedia.
