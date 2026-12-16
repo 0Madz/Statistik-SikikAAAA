@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">StatForge</string>
+    <string name="engine_missing_title">Mesin statistik belum terpasang</string>
+    <string name="engine_missing_body">Build ini belum menyertakan mesin statistik. Data dan hasil tidak dibuat-buat.</string>
+</resources>
