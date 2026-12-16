@@ -126,7 +126,7 @@
 
 ## Checkpoint GitHub
 - Issue #3 (kontrak operasi) ditutup setelah PR #4; issue #8 meminta response schema history/profile `for:core`.
-- PR #1 tetap OPEN; branch direbase pada `origin/main=b7d6945`, head `4d48f46` sudah dipush. Repository guard sukses pada head ini (`gh run watch 49782720584 --exit-status`); tes Android tetap belum tersedia.
+- PR #1 tetap OPEN; branch direbase pada `origin/main=b7d6945`. Head `49891e1` (Cancel job) sudah dipush dan Repository guard sukses (`gh run watch 49783194433 --exit-status`); tes Android tetap belum tersedia.
 - Tidak di-merge karena Android B.6 belum dijalankan dan DoD A1/A2 belum terpenuhi.
 
 ## Bukti perintah (ringkas, nyata)
