@@ -55,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import id.statforge.engine.api.DatasetInfo
 import id.statforge.engine.api.EngineErrorMapper
+import id.statforge.engine.api.EngineJob
 import id.statforge.engine.api.EngineGateway
 import id.statforge.engine.api.EngineSession
 import id.statforge.engine.api.EngineJson
@@ -209,6 +210,7 @@ private fun AnalyzeWorkspace(gateway: EngineGateway, session: EngineSession, onR
     var selectedMethod by remember { mutableStateOf<MethodSpec?>(null) }
     var profile by remember { mutableStateOf("neutral") }
     var running by remember { mutableStateOf(false) }
+    var activeJob by remember { mutableStateOf<EngineJob?>(null) }
     var progress by remember { mutableIntStateOf(0) }
     var notice by remember { mutableStateOf("") }
     var resultJson by remember { mutableStateOf("") }
@@ -360,6 +362,7 @@ private fun AnalyzeWorkspace(gateway: EngineGateway, session: EngineSession, onR
                     Text("Opsi lanjutan tersembunyi dalam Guided Mode.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Button(
                 enabled = !running && !validationBusy && dataset != null && validation?.ok == true,
                 onClick = {
@@ -375,6 +378,7 @@ private fun AnalyzeWorkspace(gateway: EngineGateway, session: EngineSession, onR
                                 notice = checked.issues.firstOrNull { it.severity == "error" }?.message_id ?: "Periksa pemetaan variabel sebelum menjalankan metode."
                             } else {
                                 val job = withContext(Dispatchers.IO) { session.runMethod(request) }
+                                activeJob = job
                                 try {
                                     var poll: JobPoll
                                     do {
@@ -390,7 +394,10 @@ private fun AnalyzeWorkspace(gateway: EngineGateway, session: EngineSession, onR
                                         val err = poll.error?.toString().orEmpty()
                                         notice = EngineErrorMapper.map(err, "id-ID").message
                                     } else notice = "Analisis dibatalkan."
-                                } finally { withContext(Dispatchers.IO) { job.close() } }
+                                } finally {
+                                    activeJob = null
+                                    withContext(Dispatchers.IO) { job.close() }
+                                }
                             }
                         } catch (failure: Exception) {
                             notice = EngineErrorMapper.map((failure as? id.statforge.engine.api.EngineException)?.errorJson ?: "{}", "id-ID").message
@@ -398,6 +405,10 @@ private fun AnalyzeWorkspace(gateway: EngineGateway, session: EngineSession, onR
                     }
                 },
             ) { Text(when { running -> "Menghitung… $progress%"; validationBusy -> "Memeriksa variabel…"; else -> "Jalankan analisis" }) }
+            if (running) OutlinedButton(enabled = activeJob != null, onClick = {
+                scope.launch { withContext(Dispatchers.IO) { runCatching { activeJob?.cancel() } } }
+            }) { Text(if (activeJob == null) "Menyiapkan job…" else "Batalkan") }
+            }
         }
         validation?.issues?.forEach { issue ->
             Text("${issue.severity.uppercase()}: ${issue.message_id.ifBlank { issue.code }}", color = MaterialTheme.colorScheme.tertiary)

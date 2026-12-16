@@ -98,8 +98,9 @@
   Guided/Expert dengan opsi katalog & default per profil, pencarian katalog,
   validasi pre-run dan pencegahan Run sampai Type Guard memberi `ok=true` kini
   ditambahkan di `app/.../StatForgeApp.kt`; session dibuat sekali di root dan
-  dipakai bersama Data Studio/Analyze. Belum ada Console, Cancel, aplikasi
-  aksi `fix`, renderer output bertipe, atau tes UI/3-Tap.
+  dipakai bersama Data Studio/Analyze. Tombol Cancel memanggil `EngineJob.cancel`
+  dan menutup job setelah polling berhenti; belum ada Console, aplikasi aksi
+  `fix`, atau tes UI/3-Tap.
 - A2/A3 tetap belum lulus DoD: CORE runtime/bridge belum tersedia, Android
   build gate tidak bisa dijalankan, dan tes UI/performa belum dibuktikan.
 - A4 Output Studio kini memiliki modul Compose yang membaca result contract dan
