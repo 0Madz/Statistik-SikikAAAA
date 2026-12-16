@@ -67,7 +67,9 @@
 - `git status` → branch `arena/adf82ae0-statistik-sikikaaaa`, working tree clean (awal sesi).
 - `sha256sum` master prompt → `c8fc1aa174e7b88b905566d5066519a21c1a15c175f336d35e85f47da6aa69a7` (sama persis).
 - `gh api repos/android/compose-samples` → Apache-2.0, 23.610★, updated 2026-12-16.
-- `python` `tomllib.load` katalog Gradle → `TOML parse: OK`; `ElementTree.parse` manifest + strings → semua `XML parse: OK`.
+- `bash -n android-app/gradlew` → `Gradle wrapper shell syntax: OK`;
+  `python` `tomllib.load` katalog Gradle → `TOML parse: OK`;
+  `ElementTree.parse` manifest + strings → semua `XML parse: OK`.
 - `git diff --check` → tidak mengeluarkan error.
 - `gh issue list --state open` → kosong (tidak ada isu APP untuk ditangani saat audit).
 - `java -version` → `command not found`; `./gradlew --version` → keluar 1,
