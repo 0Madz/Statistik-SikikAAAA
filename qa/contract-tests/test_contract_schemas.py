@@ -1,0 +1,132 @@
+"""Schema-level contract checks; these do not claim to exercise an engine implementation."""
+import json
+import unittest
+from pathlib import Path
+
+from jsonschema import Draft202012Validator
+from referencing import Registry, Resource
+
+ROOT = Path(__file__).resolve().parents[2]
+SCHEMA_DIR = ROOT / "contracts/v1"
+SCHEMAS = {p.name: json.loads(p.read_text(encoding="utf-8")) for p in SCHEMA_DIR.glob("*.schema.json")}
+REGISTRY = Registry().with_resources((schema["$id"], Resource.from_contents(schema)) for schema in SCHEMAS.values())
+
+
+class ContractSchemaTests(unittest.TestCase):
+    def validate(self, name, instance):
+        Draft202012Validator(SCHEMAS[name], registry=REGISTRY).validate(instance)
+
+    def test_all_schemas_are_valid_draft_2020_12(self):
+        self.assertEqual(len(SCHEMAS), 10)
+        for schema in SCHEMAS.values():
+            Draft202012Validator.check_schema(schema)
+
+    def test_dataset_and_rows_windows(self):
+        self.validate("dataset-info.schema.json", {
+            "dataset_id": "d1", "name": "sample", "n_rows": 2, "n_cols": 1,
+            "revision": 0, "can_undo": False, "can_redo": False,
+            "filter_active": False, "weight_col": None, "split_cols": [],
+            "columns": [{"index": 0, "name": "x", "dtype": "f64", "measure": "scale",
+                         "value_labels": {}, "user_missing": [], "n_missing": 0}],
+        })
+        self.validate("rows-window.schema.json", {
+            "dataset_id": "d1", "revision": 0, "offset": 0, "row_count": 2,
+            "columns": [{"index": 0, "name": "x", "values": [1.0, None], "user_missing_flags": [False, False]}],
+        })
+
+    def test_request_and_sem_model(self):
+        self.validate("request.schema.json", {
+            "contract": "1.0", "method_id": "sem.pls.pls_sem", "dataset_id": "d1",
+            "profile": "smartpls", "roles": {}, "options": {}, "seed": 1,
+            "model": {
+                "constructs": [{"id": "C1", "name": "Konstruk", "mode": "reflective",
+                                "indicators": ["x1", "x2"],
+                                "higher_order": {"lower": [], "approach": "two_stage"}}],
+                "paths": [{"from": "C1", "to": "C1"}], "moderations": [],
+                "layout": {"C1": {"x": 10, "y": 20}},
+            },
+        })
+
+    def test_catalog_result_blocks_and_job_poll_references(self):
+        self.validate("catalog.schema.json", {
+            "contract": "1.0", "methods": [{"id": "general.reg.ols", "tier": "general",
+                "family": "reg", "title_id": "Regresi", "title_en": "Regression",
+                "description_id": "desc", "description_en": "desc", "status": "implemented",
+                "profiles_supported": ["neutral"], "slots": [], "options": [], "references": [],
+                "supports_canvas": False}],
+        })
+        result = {
+            "contract": "1.0", "method_id": "general.reg.ols", "profile": "neutral", "seed": 5,
+            "engine_version": "schema-test", "options_effective": {}, "warnings": [], "references": [],
+            "blocks": [
+                {"type": "table", "id": "coef", "title": "Koefisien", "columns": [
+                    {"key": "b", "label": "B", "align": "right", "format": "num", "decimals": 3}],
+                    "rows": [[0.8]], "notes": []},
+                {"type": "chart", "id": "resid", "chart_kind": "qq", "title": "QQ",
+                    "x_axis": {"label": "Teoretis"}, "y_axis": {"label": "Residual"},
+                    "series": [{"name": "Residual", "kind": "points", "x": [1, 2], "y": [-1.0, 1.0]}],
+                    "annotations": []},
+                {"type": "text", "id": "note", "markdown": "Catatan."},
+                {"type": "model_result", "id": "sem", "node_stats": {"C1": {"r2": 0.5}},
+                    "edge_stats": {"C1->C2": {"beta": 0.3}}, "flags": {}},
+            ],
+        }
+        self.validate("result.schema.json", result)
+        self.validate("job-poll.schema.json", {"state": "succeeded", "progress": 100,
+            "stage": "complete", "result": result})
+
+    def test_error_and_request_validation_results(self):
+        self.validate("error.schema.json", {"code": "E_METHOD_NOT_IMPLEMENTED", "message_id": "planned",
+            "message_en": "Not implemented", "suggested_actions": [], "details": {}, "technical": ""})
+        self.validate("error.schema.json", {"code": "E_REVISION_CONFLICT", "message_id": "stale",
+            "message_en": "Dataset changed", "suggested_actions": [],
+            "details": {"expected_revision": 3, "current_revision": 4}, "technical": ""})
+        self.validate("validate-result.schema.json", {"ok": False, "issues": [{
+            "severity": "error", "slot": "dependent", "column": "category", "code": "E_TYPE_MISMATCH",
+            "message_id": "numeric_required", "message_en": "A numeric column is required",
+            "fix": {"action_id": "make_dummies", "label_id": "dummy", "label_en": "Create dummies", "payload": {}}}]})
+
+    def test_dataset_operation_examples_and_response(self):
+        fixtures = json.loads((SCHEMA_DIR / "examples/dataset-operations.json").read_text(encoding="utf-8"))
+        self.assertEqual(fixtures["contract"], "1.0")
+        self.assertEqual(len(fixtures["examples"]), 13)
+        for example in fixtures["examples"]:
+            with self.subTest(operation=example["name"]):
+                self.validate("dataset-operation.schema.json", example["request"])
+        self.validate("dataset-operation-result.schema.json", {
+            "contract": "1.0", "op": "set_measure", "changed": True,
+            "revision_before": 3, "revision_after": 4, "affected_rows": None,
+            "affected_columns": ["score"], "warnings": [],
+            "dataset_info": {"dataset_id": "d1", "name": "sample", "n_rows": 1,
+                "n_cols": 1, "revision": 4, "can_undo": True, "can_redo": False,
+                "filter_active": False, "weight_col": None, "split_cols": [], "columns": []},
+        })
+
+    def test_invalid_operation_is_rejected(self):
+        operation = {"contract":"1.0", "op":"execute_code", "expected_revision":0, "args":{}}
+        validator = Draft202012Validator(SCHEMAS["dataset-operation.schema.json"], registry=REGISTRY)
+        self.assertTrue(list(validator.iter_errors(operation)))
+
+    def test_operation_schema_rejects_unsafe_or_ambiguous_arguments(self):
+        validator = Draft202012Validator(SCHEMAS["dataset-operation.schema.json"], registry=REGISTRY)
+        invalid = [
+            {"contract":"1.0", "op":"compute", "expected_revision":0,
+             "args":{"new_column":"x2", "expression":{"op":"call","function":"system","arguments":[]}}},
+            {"contract":"1.0", "op":"compute", "expected_revision":0,
+             "args":{"new_column":"x2", "expression":{"op":"call","function":"round","arguments":[{"op":"literal","value":1},{"op":"literal","value":2},{"op":"literal","value":3}]}}},
+            {"contract":"1.0", "op":"sort", "expected_revision":0,
+             "args":{"keys":[{"column":"x","direction":"asc","nulls":"last"}],"stable":False}},
+        ]
+        for operation in invalid:
+            with self.subTest(operation=operation["op"]):
+                self.assertTrue(list(validator.iter_errors(operation)))
+
+    def test_invalid_request_is_rejected(self):
+        request = {"contract": "1.0", "method_id": "general.reg.ols", "dataset_id": "d1",
+                   "profile": "unsupported", "roles": {}, "options": {}, "seed": -1}
+        validator = Draft202012Validator(SCHEMAS["request.schema.json"], registry=REGISTRY)
+        self.assertGreaterEqual(len(list(validator.iter_errors(request))), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

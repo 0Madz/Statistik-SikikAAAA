@@ -31,6 +31,8 @@ jobs:
         run: python3 scripts/validate_repo.py
       - name: Test ownership and content guards
         run: python3 -m unittest discover -s qa/guard-tests -v
+      - name: Test contract schemas
+        run: python3 -m unittest discover -s qa/contract-tests -v
       - name: Check shell syntax
         run: bash -n scripts/status.sh scripts/verify_elf_alignment.sh
       - name: Enforce changed-path ownership

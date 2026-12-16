@@ -1,0 +1,221 @@
+{
+  "contract": "1.0",
+  "examples": [
+    {
+      "name": "set_measure",
+      "request": {
+        "contract": "1.0",
+        "op": "set_measure",
+        "expected_revision": 0,
+        "args": {
+          "column": "age",
+          "measure": "scale"
+        }
+      }
+    },
+    {
+      "name": "rename",
+      "request": {
+        "contract": "1.0",
+        "op": "rename",
+        "expected_revision": 0,
+        "args": {
+          "column": "age",
+          "new_name": "respondent_age"
+        }
+      }
+    },
+    {
+      "name": "compute",
+      "request": {
+        "contract": "1.0",
+        "op": "compute",
+        "expected_revision": 0,
+        "args": {
+          "new_column": "age_squared",
+          "expression": {
+            "op": "binary",
+            "operator": "pow",
+            "left": {
+              "op": "column",
+              "column": "age"
+            },
+            "right": {
+              "op": "literal",
+              "value": 2
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "recode",
+      "request": {
+        "contract": "1.0",
+        "op": "recode",
+        "expected_revision": 0,
+        "args": {
+          "source_column": "group",
+          "target_column": "group2",
+          "mappings": [
+            {
+              "from": "A",
+              "to": 1
+            },
+            {
+              "from": "B",
+              "to": 2
+            }
+          ],
+          "unmatched": "keep"
+        }
+      }
+    },
+    {
+      "name": "filter",
+      "request": {
+        "contract": "1.0",
+        "op": "filter",
+        "expected_revision": 0,
+        "args": {
+          "expression": {
+            "op": "binary",
+            "operator": "ge",
+            "left": {
+              "op": "column",
+              "column": "age"
+            },
+            "right": {
+              "op": "literal",
+              "value": 18
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "set_value_labels",
+      "request": {
+        "contract": "1.0",
+        "op": "set_value_labels",
+        "expected_revision": 0,
+        "args": {
+          "column": "group",
+          "labels": [
+            {
+              "value": "A",
+              "label": "Kontrol"
+            },
+            {
+              "value": "B",
+              "label": "Intervensi"
+            }
+          ],
+          "mode": "replace"
+        }
+      }
+    },
+    {
+      "name": "set_user_missing",
+      "request": {
+        "contract": "1.0",
+        "op": "set_user_missing",
+        "expected_revision": 0,
+        "args": {
+          "column": "score",
+          "values": [
+            -99
+          ],
+          "mode": "replace"
+        }
+      }
+    },
+    {
+      "name": "edit_cell",
+      "request": {
+        "contract": "1.0",
+        "op": "edit_cell",
+        "expected_revision": 0,
+        "args": {
+          "row_index": 0,
+          "column": "score",
+          "value": 75
+        }
+      }
+    },
+    {
+      "name": "sort",
+      "request": {
+        "contract": "1.0",
+        "op": "sort",
+        "expected_revision": 0,
+        "args": {
+          "keys": [
+            {
+              "column": "age",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "stable": true
+        }
+      }
+    },
+    {
+      "name": "drop_column",
+      "request": {
+        "contract": "1.0",
+        "op": "drop_column",
+        "expected_revision": 0,
+        "args": {
+          "column": "unused"
+        }
+      }
+    },
+    {
+      "name": "make_dummies",
+      "request": {
+        "contract": "1.0",
+        "op": "make_dummies",
+        "expected_revision": 0,
+        "args": {
+          "column": "group",
+          "categories": [
+            "A",
+            "B"
+          ],
+          "new_names": [
+            "group_A",
+            "group_B"
+          ],
+          "drop_original": false
+        }
+      }
+    },
+    {
+      "name": "split",
+      "request": {
+        "contract": "1.0",
+        "op": "split",
+        "expected_revision": 0,
+        "args": {
+          "columns": [
+            "site",
+            "period"
+          ]
+        }
+      }
+    },
+    {
+      "name": "weight",
+      "request": {
+        "contract": "1.0",
+        "op": "weight",
+        "expected_revision": 0,
+        "args": {
+          "column": "sample_weight"
+        }
+      }
+    }
+  ]
+}
