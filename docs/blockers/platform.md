@@ -22,6 +22,6 @@ Repositori awal belum memiliki `rust-core/`, `android-app/`, `Cargo.lock`, Gradl
 
 Issue [#3](https://github.com/0Madz/Statistik-SikikAAAA/issues/3) dari APP diformalkan sesuai Charter A.10 dengan label `for:core`, `for:app`, `for:platform`, kemudian dipenuhi dan ditutup melalui PR #4. Schema dan 13 contoh kini ada di `contracts/v1/`; revision/atomicity ditentukan di ADR PLATFORM-0002. Penutupan issue hanya mencakup definisi kontrak. Implementasi dan tes transaksi/revision tetap memerlukan source CORE, yang belum tersedia; tidak ada klaim engine mendukung operasi itu.
 
-### Amendment response history/profile — aktif
+### Amendment response history/profile — kontrak selesai, runtime menunggu CORE
 
-Issue [#8](https://github.com/0Madz/Statistik-SikikAAAA/issues/8) diformalkan sebagai amendment A.10 dengan label ketiga agen. Draft schema/example dan aturan snapshot/history ada di `contracts/v1/` dan ADR PLATFORM-0004; masih menunggu PR/CI. Definisi respons dapat diselesaikan sekarang, tetapi runtime yang menghasilkannya tetap memerlukan CORE.
+Issue [#8](https://github.com/0Madz/Statistik-SikikAAAA/issues/8) diformalkan sebagai amendment A.10 dan ditutup setelah schema/examples merged via PR #11/#12. Issue [#14](https://github.com/0Madz/Statistik-SikikAAAA/issues/14) kini meminta CORE mengimplementasikan response runtime, revision/snapshot guarantees, statistik/bin deterministik, dan validasi output nyata terhadap schema. Repo masih belum memiliki source CORE, sehingga tidak ada implementasi yang dapat diuji di sisi PLATFORM.

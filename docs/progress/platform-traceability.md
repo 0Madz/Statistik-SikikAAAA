@@ -17,9 +17,9 @@ Tanggal: 2026-12-16. Audit dilakukan dua putaran terhadap Bagian A dan B pada sa
 | License policy | `deny.toml`, `docs/adr/PLATFORM-0003-rust-license-policy.md`, `qa/guard-tests/test_deny_policy.py` | Allowlist Charter persis; 2 policy tests dan CI PR #9 lulus; `cargo deny check` menunggu dependency graph |
 | Bridge native + load 16 KB | `scripts/verify_elf_alignment.sh` | Skrip tested pada ELF dan APK fixture; integrasi UniFFI/Android belum ada |
 | Oracle R + harness mesin | Belum ada R maupun Rust engine | Terhalang; tidak ada hasil statistik palsu |
-| Skema kontrak | `contracts/v1/*.schema.json`, `scripts/validate_repo.py`, `qa/contract-tests/test_contract_schemas.py` | 12 skema lulus meta-validasi; contoh operation/history/profile/error divalidasi; 11 tes skema |
+| Skema kontrak | `contracts/v1/*.schema.json`, `scripts/validate_repo.py`, `qa/contract-tests/test_contract_schemas.py` | 12 skema lulus meta-validasi; contoh operation/history/profile/error divalidasi; 13 tes skema |
 | Dataset apply | `contracts/v1/dataset-operation.schema.json`, `dataset-operation-result.schema.json`, `examples/dataset-operations.json`, ADR PLATFORM-0002 | 13 operasi, response/revision contract merged via PR #4; issue #3 ditutup untuk definisi. Runtime CORE tetap belum ada |
-| Undo/redo/profile responses | `dataset-history-result.schema.json`, `dataset-column-profile.schema.json`, `examples/dataset-history-and-profiles.json`, ADR PLATFORM-0004 | Additive schemas/examples merged via PR #11; status/traceability update PR #12; issue #8 closed for contract-definition only. Runtime CORE belum tersedia |
+| Undo/redo/profile responses | `dataset-history-result.schema.json`, `dataset-column-profile.schema.json`, `examples/dataset-history-and-profiles.json`, ADR PLATFORM-0004 | Additive schemas/examples merged via PR #11/#12; issue #8 closed for contract-definition only; issue #14 requests CORE runtime. Mapping schema kind and revision/snapshot examples covered by tests |
 | Tes kontrak terhadap output mesin | Belum ada mesin | Terhalang |
 | E2E emulator, perf, audit lisensi APK | Belum ada Android/NDK/APK | Terhalang |
 | Dokumentasi status/CI/rilis | `README.md`, `docs/STATUS.md`, `docs/ci/`, `docs/release/` | Fondasi dibuat; status menyatakan item yang belum tersedia |
@@ -87,6 +87,6 @@ Kesimpulan: fondasi platform dan kontrak `dataset_apply` sudah merged serta dite
 
 ### Putaran 10 — audit skeptis
 
-- 11 contract tests dan `validate_repo.py` memvalidasi schema/examples serta cross-references, tetapi belum memanggil `datasetUndo/Redo` atau `datasetColumnProfile` runtime.
+- 13 contract tests dan `validate_repo.py` memvalidasi schema/examples serta cross-references; mapping `dtype`/`measure` terhadap `stats.kind`, revision transition, dan snapshot revision dicakup. Tes masih belum memanggil `datasetUndo/Redo` atau `datasetColumnProfile` runtime.
 - Revision behavior hanya terverifikasi secara definisi/schema: CORE masih harus menjamin snapshot konsisten, revision monotonic, sample SD/Type-7 quantile, missing counts, bin edges, dan category tie order.
-- Issue #8 diformalkan sebagai amendment berlabel tiga agen; PR #11 dan status update #12 sudah merged. Issue ditutup untuk definisi response saja, bukan runtime; runtime tetap blocker karena Rust/Android source tidak tersedia.
+- Issue #8 diformalkan sebagai amendment berlabel tiga agen; PR #11 dan status update #12 sudah merged. Issue #14 meminta implementasi runtime CORE; issue ditutup untuk definisi response saja, bukan runtime. Source Rust/Android belum tersedia.

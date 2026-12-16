@@ -322,5 +322,158 @@
       }
     }
   },
-  "additionalProperties": true
+  "additionalProperties": true,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "dtype": {
+            "enum": [
+              "f64",
+              "i64"
+            ]
+          },
+          "measure": {
+            "const": "scale"
+          }
+        },
+        "required": [
+          "dtype",
+          "measure"
+        ]
+      },
+      "then": {
+        "properties": {
+          "stats": {
+            "properties": {
+              "kind": {
+                "const": "numeric"
+              }
+            }
+          },
+          "sparkline_bins": {
+            "items": {
+              "properties": {
+                "kind": {
+                  "const": "numeric"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "dtype": {
+            "enum": [
+              "date",
+              "datetime"
+            ]
+          },
+          "measure": {
+            "const": "scale"
+          }
+        },
+        "required": [
+          "dtype",
+          "measure"
+        ]
+      },
+      "then": {
+        "properties": {
+          "stats": {
+            "properties": {
+              "kind": {
+                "const": "temporal"
+              }
+            }
+          },
+          "sparkline_bins": {
+            "items": {
+              "properties": {
+                "kind": {
+                  "const": "temporal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "not": {
+          "anyOf": [
+            {
+              "properties": {
+                "dtype": {
+                  "enum": [
+                    "f64",
+                    "i64"
+                  ]
+                },
+                "measure": {
+                  "const": "scale"
+                }
+              },
+              "required": [
+                "dtype",
+                "measure"
+              ]
+            },
+            {
+              "properties": {
+                "dtype": {
+                  "enum": [
+                    "date",
+                    "datetime"
+                  ]
+                },
+                "measure": {
+                  "const": "scale"
+                }
+              },
+              "required": [
+                "dtype",
+                "measure"
+              ]
+            }
+          ]
+        }
+      },
+      "then": {
+        "properties": {
+          "stats": {
+            "properties": {
+              "kind": {
+                "const": "categorical"
+              }
+            }
+          },
+          "sparkline_bins": {
+            "items": {
+              "oneOf": [
+                {
+                  "properties": {
+                    "kind": {
+                      "const": "categorical"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "kind": {
+                      "const": "other"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
 }
