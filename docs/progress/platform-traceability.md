@@ -24,7 +24,7 @@ Tanggal: 2026-12-16. Audit dilakukan dua putaran terhadap Bagian A dan B pada sa
 | E2E emulator, perf, audit lisensi APK | Belum ada Android/NDK/APK | Terhalang |
 | Release Go/No-Go dan signing | `docs/release/README.md`, `scripts/verify_elf_alignment.sh` | Gerbang produksi didokumentasikan; belum ada Gradle project, APK, signing proof, dependency graph, atau release workflow |
 | Dokumentasi status/CI/rilis | `README.md`, `docs/STATUS.md`, `docs/ci/`, `docs/release/`, `scripts/count_methods.py` | Status menyatakan keterbatasan nyata; katalog JSON `list_methods()` opsional dihitung via `STATFORGE_CATALOG_JSON`; parser unit-tested; issue #24 meminta katalog/slots nyata untuk oracle |
-| PR dan merge sesuai prefix agen | Branch sesi `arena/32cd5bad-statistik-sikikaaaa`; PR #2/#4/#5/#6/#7/#9/#10/#11/#12/#13/#15/#16/#17/#18/#19/#20/#21/#22/#23 | Tetap pada branch sesi; seluruh check `validate` lulus dan PR merge |
+| PR dan merge sesuai prefix agen | Branch sesi `arena/32cd5bad-statistik-sikikaaaa`; PR #2/#4/#5/#6/#7/#9/#10/#11/#12/#13/#15/#16/#17/#18/#19/#20/#21/#22/#23/#25 | Tetap pada branch sesi; seluruh check `validate` lulus dan PR merge |
 
 ## Putaran 2 — audit skeptis / kesenjangan tersisa
 
@@ -156,5 +156,5 @@ Kesimpulan: fondasi platform dan kontrak `dataset_apply` sudah merged serta dite
 ### Putaran 20 — cek interface dan batas
 
 - Charter menetapkan shape katalog dan registri method, tetapi repo belum punya `list_methods()` atau slot/options spesifik untuk setiap metode; request roles tidak boleh ditebak.
-- Issue CORE #24 meminta katalog machine-readable dan metadata method awal; #14 tetap meminta runtime data history/profile. Sampai tersedia, fixtures R yang membutuhkan payload method-specific ditahan agar tidak menghasilkan kontrak palsu.
+- Issue CORE #24 meminta katalog machine-readable dan metadata method awal; blocker ini tercatat lewat PR #25 (`18a6b96`, validate pass). Issue #14 tetap meminta runtime data history/profile. Sampai tersedia, fixtures R yang membutuhkan payload method-specific ditahan agar tidak menghasilkan kontrak palsu.
 - `scripts/count_methods.py` hanya menghitung katalog nyata yang disediakan; tidak mengisi count dari registry atau synthetic sample.
