@@ -24,4 +24,10 @@ Issue [#3](https://github.com/0Madz/Statistik-SikikAAAA/issues/3) dari APP difor
 
 ### Amendment response history/profile — kontrak selesai, runtime menunggu CORE
 
-Issue [#8](https://github.com/0Madz/Statistik-SikikAAAA/issues/8) diformalkan sebagai amendment A.10 dan ditutup setelah schema/examples merged via PR #11/#12. Issue [#14](https://github.com/0Madz/Statistik-SikikAAAA/issues/14) kini meminta CORE mengimplementasikan response runtime, revision/snapshot guarantees, statistik/bin deterministik, dan validasi output nyata terhadap schema. Repo masih belum memiliki source CORE, sehingga tidak ada implementasi yang dapat diuji di sisi PLATFORM.
+Issue [#8](https://github.com/0Madz/Statistik-SikikAAAA/issues/8) diformalkan sebagai amendment A.10 dan ditutup setelah schema/examples merged via PR #11/#12. Issue [#14](https://github.com/0Madz/Statistik-SikikAAAA/issues/14) meminta CORE mengimplementasikan response runtime, revision/snapshot guarantees, statistik/bin deterministik, dan validasi output nyata terhadap schema. Repo masih belum memiliki source CORE, sehingga tidak ada implementasi yang dapat diuji di sisi PLATFORM.
+
+### Oracle-ready method catalog — menunggu CORE
+
+Issue [#24](https://github.com/0Madz/Statistik-SikikAAAA/issues/24) meminta implementasi/ekspor katalog `list_methods()` sesuai Charter, termasuk slot dan opsi nyata untuk metode awal. Ini prasyarat agar PLATFORM tidak mengarang bentuk `request.roles/options` saat membuat fixture R. Skrip `scripts/count_methods.py` siap memakai katalog ketika tersedia; hingga itu, hitungan metode dan oracle fixtures yang memerlukan method contract spesifik tetap belum tersedia.
+
+Native `R`/`Rscript` tidak terpasang. Sebagai eksperimen lokal saja, package WebR dari npm berhasil menjalankan R 4.3.0 WebAssembly dan `stats::t.test`; ini bukan pengganti native R/CI maupun bukti oracle dibanding runtime StatForge. Belum ada fixture produksi dibuat dari eksperimen ini.
