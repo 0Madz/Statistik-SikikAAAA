@@ -2,6 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 status=docs/STATUS.md
+status_tmp="$(mktemp "${status}.tmp.XXXXXX")"
+trap 'rm -f "$status_tmp"' EXIT
 {
   printf '# Status StatForge\n\n'
   printf '> Dibuat otomatis oleh `scripts/status.sh` pada %s UTC. Nilai yang tak tersedia ditandai eksplisit.\n\n' "$(date -u +%F)"
@@ -22,8 +24,10 @@ status=docs/STATUS.md
     printf '\n'
   done
   printf '## Katalog metode\n\n'
-  if [[ -f rust-core/stat-ffi/Cargo.toml ]]; then
-    printf 'Mesin Rust ada, tetapi katalog `engine_info`/`list_methods` tidak dibaca oleh skrip status ini; hitungan implemented/planned belum tersedia.\n'
+  if [[ -n "${STATFORGE_CATALOG_JSON:-}" ]]; then
+    python3 scripts/count_methods.py "$STATFORGE_CATALOG_JSON"
+  elif [[ -f rust-core/stat-ffi/Cargo.toml ]]; then
+    printf 'Crate mesin ditemukan, tetapi belum ada katalog JSON `list_methods()` yang diberikan melalui `STATFORGE_CATALOG_JSON`; hitungan implemented/planned belum tersedia.\n'
   else
     printf 'Belum tersedia: mesin dan katalog metode belum ada.\n'
   fi
@@ -38,5 +42,7 @@ status=docs/STATUS.md
   else
     printf 'Tidak dihitung: GitHub CLI tidak terautentikasi.\n'
   fi
-} > "$status"
+} > "$status_tmp"
+mv "$status_tmp" "$status"
+trap - EXIT
 printf 'Updated %s\n' "$status"
