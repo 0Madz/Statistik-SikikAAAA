@@ -104,3 +104,17 @@ Kesimpulan: fondasi platform dan kontrak `dataset_apply` sudah merged serta dite
 - Tes positif/negatif menolak mismatch kind namun menerima scale numeric, temporal date, categorical ordinal-number, dan datetime nominal; contoh semua-missing categorical tetap ter-cover.
 - Fixture ini menguji serialisasi kontrak yang didefinisikan, bukan menghitung hasil dari data runtime. Perhitungan temporal bins, timezone conversion, missing flags, dan concurrency snapshot belum terverifikasi sampai implementasi CORE tersedia.
 - Issue #14 meminta conformance runtime; tidak ada output mesin yang diklaim.
+
+## Audit tambahan profil batas/overflow (dua putaran)
+
+### Putaran 13 — fixture batas
+
+- Ditambahkan fixture numeric konstan (satu bin, sd null) dan categorical 21 kategori (top 20 plus bin `other`) untuk menguji batas maksimum yang ditetapkan ADR.
+- Contract test memastikan kategori top persis sejajar dengan kategori sparkline, hitungan non-missing terjaga, serta total 41 observasi kategori konsisten antara top dan `other`.
+- Schema validator dan seluruh 13 contract tests lulus pada lokal untuk draft ini.
+
+### Putaran 14 — audit skeptis
+
+- Contoh synthetic ini memvalidasi shape dan invariant serialisasi, bukan menghitung statistik dari dataset nyata. Tie ordering, top-20 selection, dan pemetaan category lain tetap harus diuji di CORE runtime.
+- `other` hanya aggregate count; klien tidak dapat mengambil kembali anggota kategori tersembunyi dari profile response. Ini sesuai kebutuhan histogram ringkas, sementara data lengkap tetap tersedia melalui dataset rows.
+- Perubahan draft ini belum merged; issue #14 masih menjadi permintaan runtime yang terpisah.

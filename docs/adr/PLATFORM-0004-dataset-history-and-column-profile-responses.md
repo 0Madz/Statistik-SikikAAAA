@@ -30,7 +30,7 @@ Charter A.7.1 menetapkan signature `dataset_undo`, `dataset_redo`, dan `dataset_
 - Untuk categorical columns, bila tidak ada nilai valid: `mode:null`, `top_categories:[]`, `other_count:0`, dan `sparkline_bins:[]`. Untuk numeric/temporal tanpa nilai valid, nilai statistik yang relevan null dan bins kosong. Date dikirim `YYYY-MM-DD`; datetime adalah RFC3339 dengan offset UTC `Z`.
 - `stats` dan setiap bin memiliki discriminant `kind`; schema mengikat `kind` ke kombinasi `dtype`/`measure` (numeric scale → numeric, temporal scale → temporal, selain itu categorical; bin kategori juga dapat memakai `other`). Klien mengabaikan field tambahan. Semua objek schema mengizinkan properti tambahan untuk forward compatibility.
 
-Contoh numeric, categorical berlabel/kosong, temporal datetime bersparklines 20 bin, history yang berubah/no-op, dan `E_REVISION_CONFLICT` ada di `contracts/v1/examples/dataset-history-and-profiles.json`.
+Contoh numeric biasa/konstan, categorical berlabel/kosong/lebih dari 20 kategori (top 20 plus `other`), temporal datetime bersparklines 20 bin, history yang berubah/no-op, dan `E_REVISION_CONFLICT` ada di `contracts/v1/examples/dataset-history-and-profiles.json`.
 
 ## Konsekuensi dan batas bukti
 
