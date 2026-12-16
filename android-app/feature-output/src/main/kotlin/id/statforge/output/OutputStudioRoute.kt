@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
@@ -34,6 +35,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -274,9 +276,44 @@ private fun ModelResultBlock(block: JsonObject) {
 @Composable
 private fun ChartBlock(block: JsonObject) {
     val series = block["series"] as? JsonArray ?: JsonArray(emptyList())
+    var tooltipText by remember(block) { mutableStateOf<String?>(null) }
     Text("${block["title"].asDisplay()} · ${block["chart_kind"].asDisplay()}", style = MaterialTheme.typography.titleMedium)
     Text("${block["x_axis"].jsonObject["label"].asDisplay()}  /  ${block["y_axis"].jsonObject["label"].asDisplay()}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Canvas(Modifier.fillMaxWidth().height(230.dp).padding(8.dp)) {
+    Canvas(Modifier.fillMaxWidth().height(230.dp).padding(8.dp).pointerInput(series) {
+        detectTapGestures { tap ->
+            val coordinates = series.map { (it as? JsonObject)?.chartXValues().orEmpty() }
+            val xs = coordinates.flatten()
+            val ys = series.flatMap { element ->
+                val entry = element as? JsonObject
+                entry?.let { it.numberList("y") + it.numberList("lo") + it.numberList("hi") }.orEmpty()
+            }
+            if (xs.isEmpty() || ys.isEmpty()) return@detectTapGestures
+            val minX = xs.minOrNull() ?: 0.0; val maxX = xs.maxOrNull() ?: 1.0
+            val minY = ys.minOrNull() ?: 0.0; val maxY = ys.maxOrNull() ?: 1.0
+            val spanX = (maxX - minX).takeIf { it != 0.0 } ?: 1.0
+            val spanY = (maxY - minY).takeIf { it != 0.0 } ?: 1.0
+            val left = 34.dp.toPx(); val top = 8.dp.toPx(); val right = size.width - 8.dp.toPx(); val bottom = size.height - 24.dp.toPx()
+            var closest = Float.MAX_VALUE
+            var label: String? = null
+            series.forEachIndexed { seriesIndex, element ->
+                val entry = element as? JsonObject ?: return@forEachIndexed
+                val chartX = coordinates[seriesIndex]
+                val chartY = entry.nullableNumberList("y")
+                for (index in 0 until minOf(chartX.size, chartY.size)) {
+                    val y = chartY[index] ?: continue
+                    val px = left + ((chartX[index] - minX) / spanX * (right - left)).toFloat()
+                    val py = bottom - ((y - minY) / spanY * (bottom - top)).toFloat()
+                    val distance = kotlin.math.hypot((px - tap.x).toDouble(), (py - tap.y).toDouble()).toFloat()
+                    if (distance < closest) {
+                        closest = distance
+                        val originalX = (entry["x"] as? JsonArray)?.getOrNull(index).asDisplay()
+                        label = "${entry["name"].asDisplay()} · x=$originalX · y=$y"
+                    }
+                }
+            }
+            tooltipText = if (closest <= 48.dp.toPx()) label else null
+        }
+    }) {
         val xBySeries = series.map { element -> element.jsonObject.chartXValues() }
         val allX = xBySeries.flatten()
         val allY = series.flatMap { element ->
@@ -341,6 +378,11 @@ private fun ChartBlock(block: JsonObject) {
                 val y2 = bottom - ((hi - minY) / spanY * (bottom - top)).toFloat()
                 drawLine(color.copy(alpha = 0.45f), androidx.compose.ui.geometry.Offset(x, y1), androidx.compose.ui.geometry.Offset(x, y2), strokeWidth = 1.dp.toPx())
             }
+        }
+    }
+    tooltipText?.let { tooltip ->
+        Surface(color = MaterialTheme.colorScheme.inverseSurface, shape = RoundedCornerShape(8.dp)) {
+            Text(tooltip, Modifier.padding(horizontal = 10.dp, vertical = 7.dp), color = MaterialTheme.colorScheme.inverseOnSurface, style = MaterialTheme.typography.labelMedium)
         }
     }
     series.forEachIndexed { index, element ->

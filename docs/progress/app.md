@@ -106,8 +106,9 @@
   merender tabel, chart dasar (line/step/points/bars/CI), model stats, text,
   references/DOI, collapsible result cards, serta ekspor tabel CSV/HTML/LaTeX
   via `EngineSession.exportTable`; Analyze menyimpan hasil sesi dan memberi
-  tautan ke Studio. Ini masih implementasi parsial: chart belum interaktif
-  (crosshair/tooltip), belum SVG/PNG; compare masih ringkasan metadata (belum
+  tautan ke Studio. Ini masih implementasi parsial: chart menerima tap untuk
+  tooltip titik terdekat (crosshair belum ada), belum SVG/PNG; compare masih
+  ringkasan metadata (belum
   menyelaraskan nilai tabel), hasil belum persisten, dan tanpa engine/runtime
   belum bisa diuji.
 - A5 Model Canvas, A6 Poles, A7 Pengerasan — tetap belum dikerjakan; lanjut
