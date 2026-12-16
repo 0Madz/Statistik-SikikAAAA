@@ -20,6 +20,12 @@ python3 scripts/validate_repo.py
 bash scripts/status.sh
 ```
 
+Bila mesin menyediakan keluaran JSON `list_methods()`, status juga dapat menghitung metode yang `implemented` dan `planned` dari file katalog tersebut (bukan dari perkiraan):
+
+```sh
+STATFORGE_CATALOG_JSON=/path/to/list-methods.json bash scripts/status.sh
+```
+
 Ketika direktori Rust dan Android ditambahkan, workflow terkait akan aktif sesuai jalur yang berubah. Persyaratan produk dan antarmuka antartim ada di Charter; jangan mengimplementasikan integrasi dengan menebak versi dependensi yang belum dikunci upstream.
 
 ## Tim kerja

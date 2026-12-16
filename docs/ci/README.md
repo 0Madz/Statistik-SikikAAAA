@@ -11,4 +11,4 @@ Ketika stack muncul, tambahkan workflow terpisah dan gunakan path filter agar bi
 - Oracle: hanya setelah R dan harness yang memanggil mesin nyata tersedia.
 - Emulator/perf mahal: main terjadwal atau main push, bukan tiap PR.
 
-Semua action eksternal yang ditambahkan harus diverifikasi dari rilis/dokumentasi upstream. Validasi ringan lokal: `python3 scripts/validate_repo.py` dan `python3 scripts/guard_ownership.py --base origin/main --head HEAD`.
+Semua action eksternal yang ditambahkan harus diverifikasi dari rilis/dokumentasi upstream. `scripts/status.sh` menghitung status metode hanya bila diberi payload katalog nyata melalui `STATFORGE_CATALOG_JSON=/path/to/list-methods.json`; tanpa katalog, ia menyatakan hitungan belum tersedia. Validasi ringan lokal: `python3 scripts/validate_repo.py` dan `python3 scripts/guard_ownership.py --base origin/main --head HEAD`.

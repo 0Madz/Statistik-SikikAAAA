@@ -22,8 +22,8 @@ Tanggal: 2026-12-16. Audit dilakukan dua putaran terhadap Bagian A dan B pada sa
 | Undo/redo/profile responses | `dataset-history-result.schema.json`, `dataset-column-profile.schema.json`, `examples/dataset-history-and-profiles.json`, ADR PLATFORM-0004 | Additive schemas/examples merged via PR #11/#12; schema kind semantics PR #15; temporal example PR #16; issue #8 closed for contract-definition only; issue #14 requests CORE runtime. Mapping schema kind, revision/snapshot, constant numeric bin, and category-overflow examples covered by tests |
 | Tes kontrak terhadap output mesin | Belum ada mesin | Terhalang |
 | E2E emulator, perf, audit lisensi APK | Belum ada Android/NDK/APK | Terhalang |
-| Dokumentasi status/CI/rilis | `README.md`, `docs/STATUS.md`, `docs/ci/`, `docs/release/` | Fondasi dibuat; status menyatakan item yang belum tersedia |
-| PR dan merge sesuai prefix agen | Branch sesi `arena/32cd5bad-statistik-sikikaaaa`; PR #2/#4/#5/#6/#7/#9/#10/#11/#12 | Tetap pada branch sesi; semua check `validate` lulus dan PR merge |
+| Dokumentasi status/CI/rilis | `README.md`, `docs/STATUS.md`, `docs/ci/`, `docs/release/`, `scripts/count_methods.py` | Status menyatakan keterbatasan nyata; katalog JSON `list_methods()` opsional dihitung via `STATFORGE_CATALOG_JSON`; parser unit-tested |
+| PR dan merge sesuai prefix agen | Branch sesi `arena/32cd5bad-statistik-sikikaaaa`; PR #2/#4/#5/#6/#7/#9/#10/#11/#12/#13/#15/#16/#17/#18/#19 | Tetap pada branch sesi; seluruh check `validate` lulus dan PR merge |
 
 ## Putaran 2 — audit skeptis / kesenjangan tersisa
 
@@ -32,7 +32,7 @@ Tanggal: 2026-12-16. Audit dilakukan dua putaran terhadap Bagian A dan B pada sa
 3. Skrip ELF kini diuji otomatis di CI dengan shared object yang dikompilasi sementara (16 KB lulus, 4 KB ditolak, APK ZIP fixture diuji), tetapi bukan `libstatforge.so` hasil NDK atau APK StatForge. Alignment produk masih belum terbukti.
 4. Ownership tests menguji kebijakan langsung; belum ada PR pelanggar nyata karena branch sesi ditetapkan oleh Arena dan kita tidak pindah branch.
 5. Tidak ada `engine-bridge` palsu/stub karena API Kotlin, Gradle, Cargo.lock dan versi UniFFI belum tersedia. Tugas ini tetap blocker eksternal.
-6. `status.sh` menghitung issue melalui `gh` saat autentikasi tersedia; hitungan metode menunggu katalog nyata. Issue APP #3 diformalkan sebagai amendment A.10, definisi kontraknya merged di PR #4, lalu ditutup. Implementasi runtime belum ada.
+6. `status.sh` menghitung issue melalui `gh` saat autentikasi tersedia; `list_methods()` hanya dapat dihitung bila payload JSON katalog nyata diberikan lewat `STATFORGE_CATALOG_JSON`. Issue APP #3 diformalkan sebagai amendment A.10, definisi kontraknya merged di PR #4, lalu ditutup. Implementasi runtime belum ada.
 7. Prompt menuntut siklus berkelanjutan hingga DoD CORE/APP tercapai atau terhalang; repo tidak memuat progres mereka. Maka DoD PLATFORM keseluruhan **belum tercapai** dan kerja monitoring berikutnya menunggu sumber engine/app.
 
 Kesimpulan: fondasi platform dan kontrak `dataset_apply` sudah merged serta dites pada level skema. Tidak ada klaim bahwa CORE telah menerapkan operasi, atau bahwa rilis, bridge, oracle integrasi, emulator, atau DoD menyeluruh selesai.
@@ -118,3 +118,17 @@ Kesimpulan: fondasi platform dan kontrak `dataset_apply` sudah merged serta dite
 - Contoh synthetic ini memvalidasi shape dan invariant serialisasi, bukan menghitung statistik dari dataset nyata. Tie ordering, top-20 selection, dan pemetaan category lain tetap harus diuji di CORE runtime.
 - `other` hanya aggregate count; klien tidak dapat mengambil kembali anggota kategori tersembunyi dari profile response. Ini sesuai kebutuhan histogram ringkas, sementara data lengkap tetap tersedia melalui dataset rows.
 - PR #18 merged setelah `validate` pass; issue #14 tetap menjadi permintaan runtime yang terpisah.
+
+## Audit status katalog metode (dua putaran)
+
+### Putaran 15 — dukungan katalog nyata
+
+- `scripts/count_methods.py` menerima JSON katalog `list_methods()` dan hanya menghitung status `implemented`/`planned`; status lain atau bentuk payload tak sesuai menghasilkan error non-zero, bukan angka perkiraan.
+- `scripts/status.sh` menggunakan `STATFORGE_CATALOG_JSON` bila disediakan; tanpa file itu tetap menyatakan katalog belum ada. README dan CI guide mendokumentasikan cara penggunaan.
+- `qa/guard-tests/test_method_catalog_status.py` menguji hitungan satu implemented/dua planned, status hilang/tak dikenal, katalog malformed, dan status file tetap utuh ketika input katalog rusak.
+- `scripts/status.sh` membangun output ke file sementara dan memindahkannya setelah sukses, sehingga error parsing tidak memotong status terdahulu.
+
+### Putaran 16 — validasi dan batas bukti
+
+- Smoke test menjalankan status dengan katalog fixture eksternal dan menghasilkan `1 implemented; 2 planned`, lalu menjalankan ulang tanpa input untuk memastikan status kembali ke "katalog belum ada". Tidak ada fixture contoh yang diperlakukan sebagai hasil mesin nyata.
+- Guard suite kini 15 tes; `bash -n scripts/status.sh scripts/verify_elf_alignment.sh` dan `git diff --check` dijalankan. Hitungan katalog produksi tetap unavailable sampai CORE memberi payload aktual.
