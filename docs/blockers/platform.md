@@ -6,7 +6,7 @@ Repositori awal belum memiliki `rust-core/`, `android-app/`, `Cargo.lock`, Gradl
 
 ### Dampak dan upaya aman
 
-1. **Build stack/cache/bridge:** tidak mungkin membangun job Rust/Android atau memilih versi UniFFI/JNA/AGP tanpa sumber build nyata. Tindakan alternatif: inventaris otomatis berbasis path, CI hanya untuk penjaga dan validasi JSON, serta keputusan ADR untuk mengaktifkan integrasi saat upstream hadir.
+1. **Build stack/cache/bridge dan audit dependency:** job Rust/Android, pemilihan versi UniFFI/JNA/AGP, serta `cargo deny check` belum dapat dijalankan tanpa Cargo/Gradle project dan lockfiles. Fallback: `deny.toml` ditetapkan dari Charter dan diuji secara struktural; audit dependency nyata diaktifkan saat manifest/lockfiles muncul.
 2. **Oracle dan harness:** tidak ada mesin yang bisa dibandingkan dan executable R tidak terpasang. Tindakan: jangan mengarang keluaran; tambahkan skema/protokol dahulu, implementasikan fixture/harness ketika CORE mempublikasikan metode implemented.
 3. **APK nyata, E2E, performa, audit APK:** tidak ada Gradle/NDK/APK/emulator. Verifier alignment kini punya tes regresi ELF/APK fixture di CI, tetapi kelulusan itu bukan bukti alignment `.so` StatForge.
 4. **PR khusus branch agen:** sesi ini menetapkan branch aktif `arena/32cd5bad-statistik-sikikaaaa` dan melarang pindah branch. Karena itu tidak dibuat branch `agent-platform/*`; pekerjaan tetap pada branch sesi.

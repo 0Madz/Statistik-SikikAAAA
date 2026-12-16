@@ -1,0 +1,38 @@
+# Static dependency policy for the StatForge Rust workspace.
+# Keep this allow-list aligned with Charter A.9; cargo-deny is run only after
+# rust-core/Cargo.toml and its lockfile are present.
+
+[graph]
+all-features = true
+
+[advisories]
+ignore = []
+
+[licenses]
+# SPDX identifiers permitted by Charter A.9 for dependencies that may enter APKs.
+# All other or unlicensed expressions are rejected by cargo-deny's default policy.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "MPL-2.0",
+    "BSL-1.0",
+    "Zlib",
+    "ISC",
+    "Unicode-3.0",
+]
+confidence-threshold = 0.8
+include-dev = true
+include-build = true
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+highlight = "all"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []
