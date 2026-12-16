@@ -12,6 +12,7 @@ Tanggal: 2026-12-16. Audit dilakukan dua putaran terhadap Bagian A dan B pada sa
 | Optimasi CI, trigger, concurrency, cache sesuai stack | `.github/workflows/ci-guard.yml`, `docs/ci/` | Guard ringan siap; tidak ada cache sebab Cargo/Gradle/R belum ada. Stack-specific workflow dan release belum dapat dikerjakan |
 | Validasi YAML dan action version | `scripts/validate_workflows.py`; PyYAML 6.0.5; checkout SHA terverifikasi dengan upstream tag/API | YAML lulus; actionlint tidak terpasang karena unduhan release diarahkan ke host yang diblokir |
 | Kepemilikan jalur | `.github/ownership.yml`, `scripts/guard_ownership.py`, `qa/guard-tests/test_ownership.py` | Tes 4 kasus lulus; PR negatif tidak dilakukan karena branch sesi tetap |
+| Pemeriksa isi/alignment | `scripts/guard_content.py`, `scripts/verify_elf_alignment.sh`, `qa/guard-tests/test_content_guard.py`, `test_elf_alignment.py` | 3 scan tests + 3 ELF tests lulus; 16 KB accepted, 4 KB rejected, APK fixture checked |
 | Pemindai secret/file besar | `scripts/guard_content.py`, `qa/guard-tests/test_content_guard.py` | Tes 3 kasus lulus; pemindai terbatas pada pola kredensial high-confidence |
 | Bridge native + load 16 KB | `scripts/verify_elf_alignment.sh` | Skrip tested pada ELF dan APK fixture; integrasi UniFFI/Android belum ada |
 | Oracle R + harness mesin | Belum ada R maupun Rust engine | Terhalang; tidak ada hasil statistik palsu |
@@ -20,13 +21,13 @@ Tanggal: 2026-12-16. Audit dilakukan dua putaran terhadap Bagian A dan B pada sa
 | Tes kontrak terhadap output mesin | Belum ada mesin | Terhalang |
 | E2E emulator, perf, audit lisensi APK | Belum ada Android/NDK/APK | Terhalang |
 | Dokumentasi status/CI/rilis | `README.md`, `docs/STATUS.md`, `docs/ci/`, `docs/release/` | Fondasi dibuat; status menyatakan item yang belum tersedia |
-| PR dan merge sesuai prefix agen | Branch sesi `arena/32cd5bad-statistik-sikikaaaa` | Tidak membuat branch lain; current branch tidak dapat diganti. Perubahan dipublikasikan dari branch sesi |
+| PR dan merge sesuai prefix agen | Branch sesi `arena/32cd5bad-statistik-sikikaaaa`; PR #2/#4/#5 | Tetap pada branch sesi dan PR dibuat dari branch tersebut; semua check `validate` lulus dan PR merge |
 
 ## Putaran 2 — audit skeptis / kesenjangan tersisa
 
 1. Workflow menguji infrastruktur dasar, bukan `cargo test`, Gradle, R, emulator, atau aplikasi. Jangan menyebutnya CI build produk.
 2. Sepuluh skema adalah turunannya Charter; output nyata tidak divalidasi karena produsen belum ada. Skema perlu diperluas bila ada field kontrak aditif.
-3. Skrip ELF diuji memakai artefak fixture lokal, bukan `libstatforge.so` hasil NDK maupun APK StatForge. Alignment produk masih belum terbukti.
+3. Skrip ELF kini diuji otomatis di CI dengan shared object yang dikompilasi sementara (16 KB lulus, 4 KB ditolak, APK ZIP fixture diuji), tetapi bukan `libstatforge.so` hasil NDK atau APK StatForge. Alignment produk masih belum terbukti.
 4. Ownership tests menguji kebijakan langsung; belum ada PR pelanggar nyata karena branch sesi ditetapkan oleh Arena dan kita tidak pindah branch.
 5. Tidak ada `engine-bridge` palsu/stub karena API Kotlin, Gradle, Cargo.lock dan versi UniFFI belum tersedia. Tugas ini tetap blocker eksternal.
 6. `status.sh` menghitung issue melalui `gh` saat autentikasi tersedia; hitungan metode menunggu katalog nyata. Issue APP #3 diformalkan sebagai amendment A.10, definisi kontraknya merged di PR #4, lalu ditutup. Implementasi runtime belum ada.
@@ -49,3 +50,15 @@ Kesimpulan: fondasi platform dan kontrak `dataset_apply` sudah merged serta dite
 - `split` represents DatasetInfo's split-variable metadata, `weight` selects/clears a numeric positive weight column, and `filter:null` clears the active filter. These choices are recorded in the ADR because Charter names the operations but omits payload details.
 - Runtime validation, column existence/type checks, unique mapping keys, exact `categories`/`new_names` length, expected-revision conflict behavior, and undo/redo atomicity remain CORE integration requirements.
 - The schema amendment is merged; no active agent-labeled issue remains. Product-runtime DoD remains blocked by absent CORE/APP source.
+
+## Audit tambahan CI ELF (dua putaran)
+
+### Putaran 5 — implementasi test
+
+- `test_elf_alignment.py` builds temporary shared objects using linker page-size flags 16384 and 4096, executes the production verifier, and packages the aligned case as an APK ZIP with `lib/arm64-v8a/*.so`.
+- CI runs the guard test suite on Ubuntu; the test requires `cc`, `readelf`, and `unzip`, all available on the selected runner. No compiled artifacts are checked in.
+
+### Putaran 6 — batas klaim
+
+- Positive/negative verifier cases passed locally; the CI workflow passed on PR #5 before the test addition, so a fresh workflow check is still required for this latest change.
+- A synthetic C library only checks verifier behavior. It does not prove NDK/UniFFI output or Android package alignment; that remains blocked until a real APK exists.

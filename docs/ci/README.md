@@ -1,6 +1,6 @@
 # CI: fondasi dan aktivasi bertahap
 
-Saat ini hanya `ci-guard.yml` yang diperlukan, karena repo belum memiliki Cargo, Gradle, atau R. Workflow ringan ini berjalan pada PR ke `main` dan push ke `main`, dengan concurrency per ref; memeriksa YAML menggunakan PyYAML 6.0.5, memeriksa skema Draft 2020-12 dengan jsonschema 4.26.0, menjalankan tes kontrak skema dan guard, memindai secret/ukuran, dan memeriksa kepemilikan jalur. Tes kontrak saat ini memvalidasi skema serta contoh payload, **bukan keluaran mesin nyata**. Tidak ada cache: belum ada dependensi build yang dapat di-cache.
+Saat ini hanya `ci-guard.yml` yang diperlukan, karena repo belum memiliki Cargo, Gradle, atau R. Workflow ringan ini berjalan pada PR ke `main` dan push ke `main`, dengan concurrency per ref; memeriksa YAML menggunakan PyYAML 6.0.5, memeriksa skema Draft 2020-12 dengan jsonschema 4.26.0, menjalankan tes kontrak skema dan guard, memindai secret/ukuran, memeriksa kepemilikan jalur, serta mengompilasi ELF fixture untuk menguji alignment 16 KB (termasuk `.so` di APK fixture). Tes kontrak memvalidasi skema/contoh payload, **bukan keluaran mesin nyata**; fixture ELF bukan `.so` StatForge. Tidak ada cache: belum ada dependensi build yang dapat di-cache.
 
 Actionlint belum dapat dipasang di sandbox: rilis v1.7.12 terverifikasi lewat GitHub API, tetapi pengunduhan asset dialihkan ke `release-assets.githubusercontent.com` yang tidak dapat dijangkau. Validasi YAML dilakukan dengan parser PyYAML; actionlint tidak diklaim telah lulus.
 
