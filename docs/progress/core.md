@@ -4,6 +4,7 @@
 **Fase aktif:** C1 walking skeleton — sebagian terimplementasi, belum diverifikasi oleh compiler.
 **Branch saat ini:** `arena/125c99cd-statistik-sikikaaaa` (branch sesi; tidak diubah).
 **Master prompt:** disimpan verbatim di `docs/requests/from-core/01-AGEN-1-CORE-mesin-rust.md`; SHA-256 sumber dan salinan workspace sama-sama `48e9ce5685f4dc250273d828ecdfd9af36fdec7ec128d1de531f5b448ff1b42e`.
+**GitHub:** commit `0366822` (`core: implement Rust engine foundation`) telah di-push ke `origin/arena/125c99cd-statistik-sikikaaaa`; tidak ada PR/merge yang dijalankan.
 
 ## English summary
 
@@ -31,6 +32,7 @@ The repository was initially empty except for `LICENSE`. C0 decisions and a depe
 7. **Konfigurasi alignment Android:** `rust-core/.cargo/config.toml` memuat `-Wl,-z,max-page-size=16384` untuk `aarch64-linux-android`; binary Android belum dibangun, sehingga alignment belum terbukti.
 8. **Pemeriksaan sintaks saja:** paket Python sementara `tree-sitter` dan `tree-sitter-rust` dipasang di luar repo dari package index yang diizinkan; parser dijalankan pada setiap `rust-core/**/*.rs`. Keluaran nyata setelah perubahan terbaru: `parsed 11 Rust files; syntax errors: 0`, exit 0. Ini **bukan** type-check atau eksekusi kode.
 9. **Koreksi hasil review source:** perbaiki urutan snapshot undo/redo agar menyimpan keadaan pasca-mutasi, tambah tes redo dan pemotongan cabang; perbaiki tes JSON malformed yang sebelumnya mengulang assertion surrogate alih-alih memeriksa input loop. Tambah Pearson/Spearman dan tes campuran skala QR/no-intercept R². Semua ini baru ditinjau/diparse secara sintaks; tes Rust tetap belum dijalankan.
+10. **Simpan di GitHub:** `git commit -m "core: implement Rust engine foundation"` menghasilkan commit `0366822` (26 files changed, 5,627 insertions); `git push origin arena/125c99cd-statistik-sikikaaaa` exit 0 dan membuat branch remote. Tidak ada PR atau merge.
 
 ## Verifikasi yang belum dilakukan
 
