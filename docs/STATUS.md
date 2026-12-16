@@ -22,7 +22,7 @@ Belum ada progres terdokumentasi untuk area ini.
 
 # Progres PLATFORM
 
-## Fase aktif: respons history/profile dataset (amendment #8); runtime tetap menunggu CORE
+## Fase aktif: memperkuat conformance checks history/profile; runtime diminta ke CORE (#14)
 
 - **Audit awal (2026-12-16):** `git status --short --branch`, `git log -1 --oneline`, `git fetch --all --prune`, `ls -la`. Hasil: branch aktif `arena/32cd5bad-statistik-sikikaaaa`, commit dasar `aea995c Initial commit`, remote `origin/main` setara, hanya `LICENSE` sebelum perubahan; tidak ditemukan Rust/Cargo, R, Android/Gradle, atau actionlint di PATH.
 - **Prompt disimpan:** master prompt lengkap disalin ke `docs/prompts/03-AGEN-3-PLATFORM-ci-qa-rilis.md`; Bagian A disalin verbatim ke `docs/CHARTER.md`.
@@ -30,11 +30,12 @@ Belum ada progres terdokumentasi untuk area ini.
 - **Fondasi:** workflow penjaga, allowlist, pemindai secret/ukuran, pemeriksa Charter/skema, 12 skema kontrak saat ini, skrip alignment ELF, dokumen CI dan status telah ditambahkan.
 - **Regression alignment di CI:** `qa/guard-tests/test_elf_alignment.py` mengompilasi ELF 16 KB/4 KB sementara dan memeriksa `.so` dalam APK ZIP fixture; ini menguji verifier secara berulang, bukan APK produksi.
 - **License policy:** `deny.toml` dan ADR PLATFORM-0003 menetapkan allowlist persis Charter A.9 serta membatasi registry/Git sources. PR #9 lulus CI; pemeriksaan TOML/policy struktural masuk ke guard. `cargo deny check` belum dijalankan karena `rust-core` dan `Cargo.lock` tidak ada.
-- **Penguatan QA kontrak:** `qa/contract-tests/test_contract_schemas.py` kini mencakup 11 tes schema-level untuk catalog, DatasetOperation, response history/profile, dan error. Tes ini bukan pengganti validasi output mesin nyata.
-- **Amendment response #8:** issue APP diformalkan menurut A.10; schema undo/redo, column profile (numeric/categorical/temporal), sparkline rules, serta contoh `E_REVISION_CONFLICT` masuk lewat PR #11 (`aa8be7b`), dan status/traceability diperbarui lewat PR #12 (`cfb18c7`). `validate` lulus. Issue #8 ditutup untuk definisi kontrak saja; runtime CORE belum ada dan tidak diklaim selesai.
+- **Penguatan QA kontrak:** `qa/contract-tests/test_contract_schemas.py` kini mencakup 13 tes schema-level untuk catalog, DatasetOperation, response history/profile, invariants revision/snapshot, mapping `dtype`/`measure` ke profile kind, dan error. Tes ini bukan pengganti validasi output mesin nyata.
+- **Amendment response #8:** issue APP diformalkan menurut A.10; schema undo/redo, column profile (numeric/categorical/temporal), sparkline rules, serta contoh `E_REVISION_CONFLICT` masuk lewat PR #11 (`aa8be7b`), dan status/traceability diperbarui lewat PR #12 (`cfb18c7`). `validate` lulus. Issue #8 ditutup untuk definisi kontrak saja; issue CORE #14 kini meminta runtime/konformansi nyata. Repo masih belum memiliki source CORE.
+- **Penguatan conformance:** schema column-profile sekarang menolak pasangan `dtype`/`measure` dengan `stats.kind` atau sparkline bin kind yang salah. Tes lokal memverifikasi invariants `revision_after`, `dataset_info.revision`, contoh kosong/numeric/categorical, jenis bin, dan forward compatibility. Ini tetap kontrak test, bukan runtime test.
 - **Amendment dataset operation:** issue APP #3 diformalkan dengan label tiga agen; schema request/response, 13 contoh, revision/transaksi, dan `E_REVISION_CONFLICT` masuk ke `main` melalui PR #4. Issue #3 ditutup sebagai kontrak-definition selesai; CORE runtime tetap belum tersedia.
 - **CI terbaru:** PR #6 menguji ELF fixture otomatis dan PR #9 menguji allowlist license; check `validate` keduanya lulus pada 2026-12-16.
-- **Tes lokal (2026-12-16):** `PYTHONPATH=/tmp/arena-jsonschema python3 scripts/validate_repo.py` lulus (Charter byte-identik, 12 skema JSON lolos metaschema Draft 2020-12, seluruh contoh kontrak, operasi, history, profile, dan revision conflict lolos); `python3 -m unittest discover -s qa/guard-tests -v` lulus 12 tes guard (termasuk allowlist lisensi dan kompilasi fixture C ELF 16 KB/4 KB serta APK fixture) dan `python3 -m unittest discover -s qa/contract-tests -v` lulus 11 tes; uji allow/deny guard sesuai harapan; `bash -n scripts/status.sh scripts/verify_elf_alignment.sh` lulus; PyYAML 6.0.5 parse workflow valid.
+- **Tes lokal (2026-12-16):** `PYTHONPATH=/tmp/arena-jsonschema python3 scripts/validate_repo.py` lulus (Charter byte-identik, 12 skema JSON lolos metaschema Draft 2020-12, seluruh contoh kontrak, operasi, history, profile, dan revision conflict lolos); `python3 -m unittest discover -s qa/guard-tests -v` lulus 12 tes guard (termasuk allowlist lisensi dan kompilasi fixture C ELF 16 KB/4 KB serta APK fixture) dan `python3 -m unittest discover -s qa/contract-tests -v` lulus 13 tes; uji allow/deny guard sesuai harapan; `bash -n scripts/status.sh scripts/verify_elf_alignment.sh` lulus; PyYAML 6.0.5 parse workflow valid.
 - **Actionlint:** tidak tersedia di PATH. Unduhan rilis v1.7.12 gagal saat HTTPS diarahkan ke `release-assets.githubusercontent.com` (akses host tersebut tidak tersedia di sandbox). Workflow menggunakan parser YAML terpin dan pemeriksaan struktur; actionlint belum diklaim lulus.
 
 ## Yang belum selesai / terhalang
@@ -55,6 +56,6 @@ Belum ada laporan oracle.
 
 ## Isu terbuka per label
 
-- `for:core`: 0
+- `for:core`: 1
 - `for:app`: 0
 - `for:platform`: 0

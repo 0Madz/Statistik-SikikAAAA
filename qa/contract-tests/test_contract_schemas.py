@@ -97,6 +97,38 @@ class ContractSchemaTests(unittest.TestCase):
         self.assertEqual(empty["sparkline_bins"], [])
         self.validate("error.schema.json", fixtures["revision_conflict_error"])
 
+    def test_history_revision_and_dataset_snapshot_invariants(self):
+        fixtures = json.loads((SCHEMA_DIR / "examples/dataset-history-and-profiles.json").read_text(encoding="utf-8"))
+        self.assertEqual({x["response"]["operation"] for x in fixtures["dataset_history"]}, {"undo", "redo"})
+        for example in fixtures["dataset_history"]:
+            response = example["response"]
+            with self.subTest(history=example["name"]):
+                self.assertEqual(response["revision_after"], response["revision_before"] + int(response["changed"]))
+                self.assertEqual(response["dataset_info"]["revision"], response["revision_after"])
+
+    def test_profile_kind_is_consistent_with_dtype_and_measure(self):
+        base = {"dataset_id":"d1", "revision":0, "column_index":0, "name":"x",
+                "missing_count":0, "n_unique":0, "sparkline_bins":[]}
+        valid = [
+            dict(base, dtype="f64", measure="scale", stats={"kind":"numeric", "min":None, "max":None, "mean":None, "sd":None, "median":None, "q1":None, "q3":None}),
+            dict(base, dtype="i64", measure="ordinal", stats={"kind":"categorical", "mode":None, "top_categories":[], "other_count":0}),
+            dict(base, dtype="date", measure="scale", stats={"kind":"temporal", "min":None, "max":None}),
+            dict(base, dtype="datetime", measure="nominal", stats={"kind":"categorical", "mode":None, "top_categories":[], "other_count":0}),
+        ]
+        for profile in valid:
+            with self.subTest(dtype=profile["dtype"], measure=profile["measure"]):
+                self.validate("dataset-column-profile.schema.json", profile)
+        invalid = [
+            dict(valid[0], stats={"kind":"categorical", "mode":None, "top_categories":[], "other_count":0}),
+            dict(valid[1], stats={"kind":"numeric", "min":None, "max":None, "mean":None, "sd":None, "median":None, "q1":None, "q3":None}),
+            dict(valid[2], stats={"kind":"numeric", "min":None, "max":None, "mean":None, "sd":None, "median":None, "q1":None, "q3":None}),
+            dict(valid[0], sparkline_bins=[{"kind":"categorical", "value":"a", "label":None, "count":1}]),
+        ]
+        validator = Draft202012Validator(SCHEMAS["dataset-column-profile.schema.json"], registry=REGISTRY)
+        for profile in invalid:
+            with self.subTest(invalid_dtype=profile["dtype"], invalid_measure=profile["measure"]):
+                self.assertTrue(list(validator.iter_errors(profile)))
+
     def test_history_and_profile_responses_allow_future_fields(self):
         fixtures = json.loads((SCHEMA_DIR / "examples/dataset-history-and-profiles.json").read_text(encoding="utf-8"))
         history = dict(fixtures["dataset_history"][0]["response"], future_field={"v": 1})
