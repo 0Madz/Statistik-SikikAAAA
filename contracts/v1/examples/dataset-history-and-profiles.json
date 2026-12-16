@@ -420,6 +420,283 @@
           }
         ]
       }
+    },
+    {
+      "name": "numeric_constant",
+      "response": {
+        "dataset_id": "fixture.constant",
+        "revision": 1,
+        "column_index": 0,
+        "name": "fixed",
+        "dtype": "f64",
+        "measure": "scale",
+        "missing_count": 0,
+        "n_unique": 1,
+        "stats": {
+          "kind": "numeric",
+          "min": 7,
+          "max": 7,
+          "mean": 7,
+          "sd": null,
+          "median": 7,
+          "q1": 7,
+          "q3": 7
+        },
+        "sparkline_bins": [
+          {
+            "kind": "numeric",
+            "start": 7,
+            "end": 7,
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "name": "categorical_more_than_20",
+      "response": {
+        "dataset_id": "fixture.many-categories",
+        "revision": 2,
+        "column_index": 0,
+        "name": "category",
+        "dtype": "str",
+        "measure": "nominal",
+        "missing_count": 0,
+        "n_unique": 21,
+        "stats": {
+          "kind": "categorical",
+          "mode": "A",
+          "top_categories": [
+            {
+              "value": "A",
+              "label": null,
+              "count": 2
+            },
+            {
+              "value": "B",
+              "label": null,
+              "count": 2
+            },
+            {
+              "value": "C",
+              "label": null,
+              "count": 2
+            },
+            {
+              "value": "D",
+              "label": null,
+              "count": 2
+            },
+            {
+              "value": "E",
+              "label": null,
+              "count": 2
+            },
+            {
+              "value": "F",
+              "label": null,
+              "count": 2
+            },
+            {
+              "value": "G",
+              "label": null,
+              "count": 2
+            },
+            {
+              "value": "H",
+              "label": null,
+              "count": 2
+            },
+            {
+              "value": "I",
+              "label": null,
+              "count": 2
+            },
+            {
+              "value": "J",
+              "label": null,
+              "count": 2
+            },
+            {
+              "value": "K",
+              "label": null,
+              "count": 2
+            },
+            {
+              "value": "L",
+              "label": null,
+              "count": 2
+            },
+            {
+              "value": "M",
+              "label": null,
+              "count": 2
+            },
+            {
+              "value": "N",
+              "label": null,
+              "count": 2
+            },
+            {
+              "value": "O",
+              "label": null,
+              "count": 2
+            },
+            {
+              "value": "P",
+              "label": null,
+              "count": 2
+            },
+            {
+              "value": "Q",
+              "label": null,
+              "count": 2
+            },
+            {
+              "value": "R",
+              "label": null,
+              "count": 2
+            },
+            {
+              "value": "S",
+              "label": null,
+              "count": 2
+            },
+            {
+              "value": "T",
+              "label": null,
+              "count": 2
+            }
+          ],
+          "other_count": 1
+        },
+        "sparkline_bins": [
+          {
+            "kind": "categorical",
+            "value": "A",
+            "label": null,
+            "count": 2
+          },
+          {
+            "kind": "categorical",
+            "value": "B",
+            "label": null,
+            "count": 2
+          },
+          {
+            "kind": "categorical",
+            "value": "C",
+            "label": null,
+            "count": 2
+          },
+          {
+            "kind": "categorical",
+            "value": "D",
+            "label": null,
+            "count": 2
+          },
+          {
+            "kind": "categorical",
+            "value": "E",
+            "label": null,
+            "count": 2
+          },
+          {
+            "kind": "categorical",
+            "value": "F",
+            "label": null,
+            "count": 2
+          },
+          {
+            "kind": "categorical",
+            "value": "G",
+            "label": null,
+            "count": 2
+          },
+          {
+            "kind": "categorical",
+            "value": "H",
+            "label": null,
+            "count": 2
+          },
+          {
+            "kind": "categorical",
+            "value": "I",
+            "label": null,
+            "count": 2
+          },
+          {
+            "kind": "categorical",
+            "value": "J",
+            "label": null,
+            "count": 2
+          },
+          {
+            "kind": "categorical",
+            "value": "K",
+            "label": null,
+            "count": 2
+          },
+          {
+            "kind": "categorical",
+            "value": "L",
+            "label": null,
+            "count": 2
+          },
+          {
+            "kind": "categorical",
+            "value": "M",
+            "label": null,
+            "count": 2
+          },
+          {
+            "kind": "categorical",
+            "value": "N",
+            "label": null,
+            "count": 2
+          },
+          {
+            "kind": "categorical",
+            "value": "O",
+            "label": null,
+            "count": 2
+          },
+          {
+            "kind": "categorical",
+            "value": "P",
+            "label": null,
+            "count": 2
+          },
+          {
+            "kind": "categorical",
+            "value": "Q",
+            "label": null,
+            "count": 2
+          },
+          {
+            "kind": "categorical",
+            "value": "R",
+            "label": null,
+            "count": 2
+          },
+          {
+            "kind": "categorical",
+            "value": "S",
+            "label": null,
+            "count": 2
+          },
+          {
+            "kind": "categorical",
+            "value": "T",
+            "label": null,
+            "count": 2
+          },
+          {
+            "kind": "other",
+            "count": 1
+          }
+        ]
+      }
     }
   ],
   "revision_conflict_error": {

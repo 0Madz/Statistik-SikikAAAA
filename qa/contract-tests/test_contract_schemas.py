@@ -78,7 +78,7 @@ class ContractSchemaTests(unittest.TestCase):
     def test_history_profile_and_revision_conflict_examples(self):
         fixtures = json.loads((SCHEMA_DIR / "examples/dataset-history-and-profiles.json").read_text(encoding="utf-8"))
         self.assertEqual(len(fixtures["dataset_history"]), 3)
-        self.assertEqual(len(fixtures["column_profiles"]), 4)
+        self.assertEqual(len(fixtures["column_profiles"]), 6)
         for example in fixtures["dataset_history"]:
             with self.subTest(history=example["name"]):
                 self.validate("dataset-history-result.schema.json", example["response"])
@@ -91,6 +91,7 @@ class ContractSchemaTests(unittest.TestCase):
         self.assertEqual(sum(b["count"] for b in numeric["sparkline_bins"]), 4)
         self.assertEqual(sum(b["count"] for b in categorical["sparkline_bins"]), 5)
         self.assertEqual(sum(x["count"] for x in categorical["stats"]["top_categories"]) + categorical["stats"]["other_count"], 5)
+        self.assertEqual(categorical["sparkline_bins"], [{"kind":"categorical", **x} for x in categorical["stats"]["top_categories"]])
         temporal = next(x["response"] for x in fixtures["column_profiles"] if x["name"] == "datetime_scale")
         self.assertEqual(temporal["stats"]["kind"], "temporal")
         self.assertEqual(len(temporal["sparkline_bins"]), 20)
@@ -98,6 +99,16 @@ class ContractSchemaTests(unittest.TestCase):
         self.assertTrue(all(b["kind"] == "temporal" for b in temporal["sparkline_bins"]))
         self.assertTrue(temporal["stats"]["min"].endswith("Z"))
         self.assertTrue(temporal["stats"]["max"].endswith("Z"))
+        constant = next(x["response"] for x in fixtures["column_profiles"] if x["name"] == "numeric_constant")
+        self.assertEqual(len(constant["sparkline_bins"]), 1)
+        self.assertEqual(constant["sparkline_bins"][0], {"kind":"numeric", "start":7, "end":7, "count":3})
+        self.assertIsNone(constant["stats"]["sd"])
+        many = next(x["response"] for x in fixtures["column_profiles"] if x["name"] == "categorical_more_than_20")
+        self.assertEqual(len(many["stats"]["top_categories"]), 20)
+        self.assertEqual(len(many["sparkline_bins"]), 21)
+        self.assertEqual(many["sparkline_bins"][-1], {"kind":"other", "count":1})
+        self.assertEqual(sum(b["count"] for b in many["sparkline_bins"]), 41)
+        self.assertEqual(sum(c["count"] for c in many["stats"]["top_categories"]) + many["stats"]["other_count"], 41)
         empty = next(x["response"] for x in fixtures["column_profiles"] if x["name"] == "categorical_all_missing")
         self.assertIsNone(empty["stats"]["mode"])
         self.assertEqual(empty["stats"]["top_categories"], [])
