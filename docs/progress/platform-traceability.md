@@ -23,7 +23,7 @@ Tanggal: 2026-12-16. Audit dilakukan dua putaran terhadap Bagian A dan B pada sa
 | Tes kontrak terhadap output mesin | Belum ada mesin | Terhalang |
 | E2E emulator, perf, audit lisensi APK | Belum ada Android/NDK/APK | Terhalang |
 | Dokumentasi status/CI/rilis | `README.md`, `docs/STATUS.md`, `docs/ci/`, `docs/release/`, `scripts/count_methods.py` | Status menyatakan keterbatasan nyata; katalog JSON `list_methods()` opsional dihitung via `STATFORGE_CATALOG_JSON`; parser unit-tested |
-| PR dan merge sesuai prefix agen | Branch sesi `arena/32cd5bad-statistik-sikikaaaa`; PR #2/#4/#5/#6/#7/#9/#10/#11/#12/#13/#15/#16/#17/#18/#19 | Tetap pada branch sesi; seluruh check `validate` lulus dan PR merge |
+| PR dan merge sesuai prefix agen | Branch sesi `arena/32cd5bad-statistik-sikikaaaa`; PR #2/#4/#5/#6/#7/#9/#10/#11/#12/#13/#15/#16/#17/#18/#19/#20 | Tetap pada branch sesi; seluruh check `validate` lulus dan PR merge |
 
 ## Putaran 2 — audit skeptis / kesenjangan tersisa
 
@@ -131,4 +131,4 @@ Kesimpulan: fondasi platform dan kontrak `dataset_apply` sudah merged serta dite
 ### Putaran 16 — validasi dan batas bukti
 
 - Smoke test menjalankan status dengan katalog fixture eksternal dan menghasilkan `1 implemented; 2 planned`, lalu menjalankan ulang tanpa input untuk memastikan status kembali ke "katalog belum ada". Tidak ada fixture contoh yang diperlakukan sebagai hasil mesin nyata.
-- Guard suite kini 15 tes; `bash -n scripts/status.sh scripts/verify_elf_alignment.sh` dan `git diff --check` dijalankan. Hitungan katalog produksi tetap unavailable sampai CORE memberi payload aktual.
+- Guard suite kini 16 tes; `bash -n scripts/status.sh scripts/verify_elf_alignment.sh` dan `git diff --check` dijalankan. PR #20 lulus `validate` dan merge. Hitungan katalog produksi tetap unavailable sampai CORE memberi payload aktual.
